@@ -44,6 +44,25 @@ The browser never talks to the database. It calls the API, the API runs a use ca
 
 Dependencies only point inwards (API → Application → Domain). Architecture tests fail the build if this rule is broken.
 
+### Why this architecture
+
+I compared three other options before choosing Clean Architecture with one folder and one handler per use case.
+
+| Option | Good at | Why not here |
+| --- | --- | --- |
+| **Simple layers** (controller → service → database) | Quick to start. | Business rules end up mixed with database code, so they are hard to test alone. |
+| **Pure vertical slices** | Each feature lives in one place. | The aging, priority and workflow rules are shared by many features, so they would be copied into each slice. |
+| **Microservices** | Teams and parts that must scale separately. | Adds network and deployment cost that one small product with one database does not need. |
+| **Clean Architecture + slice-style folders** (chosen) | Strict layers, and each use case is still easy to find. | — |
+
+What the choice gives:
+
+- **Rules are easy to test.** The domain has no database or web code, so the aging and workflow rules run as plain unit tests.
+- **The database can change.** Handlers only know interfaces. Moving from SQLite to a server database touches one project.
+- **The build enforces it.** Architecture tests fail if a layer depends the wrong way.
+
+The idea borrowed from vertical slices is the folder layout: inside each project the folders follow the business (`Actions/CreateAction`, `Vehicles/SearchVehicles`, …), not the framework.
+
 ## How a request flows
 
 ### 1. Finding aging vehicles
@@ -97,6 +116,20 @@ stateDiagram-v2
 | **Health** | `/health` reports whether the database is reachable. |
 | **Database** | SQLite, one file, no separate server. The API applies migrations at startup and seeds demo data only when the database is empty. |
 | **Identity** | Demo only: the user name comes from the `X-User` header. |
+
+## How GenAI helped in the design phase
+
+I used an AI coding agent as a design partner before any code was written, and I made the decisions.
+
+| Design question | What the agent did | What I decided |
+| --- | --- | --- |
+| Overall structure | Compared simple layers, vertical slices, microservices and Clean Architecture | Clean Architecture with one handler per use case: the rules are small and shared, and the layers are easy to check with architecture tests. |
+| Data access | Proposed a generic repository and several database adapters | Small, specific repository interfaces and one EF Core implementation. Less code, and the handler still does not know the database. |
+| Commands and queries | Proposed full CQRS with separate models | A light version: separate command and query handlers, one database. |
+| Two managers acting at once | Listed options: locks, last write wins, version checks | A version check with `ETag` / `If-Match`, plus a unique index so a vehicle can never have two open actions. |
+| Database | Compared SQLite with a server database | SQLite for a demo that runs with one command; the limit is written down below. |
+
+The agent was most useful for listing options and their costs quickly. It was least reliable at stopping: it kept adding layers and abstractions, so each proposal was accepted only after I could say which requirement it served.
 
 ## Known limits and next steps
 

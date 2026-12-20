@@ -115,3 +115,35 @@ Published images are `ghcr.io/<owner>/<repo>-api` and `ghcr.io/<owner>/<repo>-we
 | What happens when an action is proposed? | [Endpoint](src/Inventory.Api/Endpoints/Actions/CreateActionEndpoint.cs) → [Handler](src/Inventory.Application/Actions/CreateAction/CreateActionCommandHandler.cs) → [VehicleAction](src/Inventory.Domain/Actions/VehicleAction.cs) |
 | Which status changes are allowed? | [ActionWorkflow](src/Inventory.Domain/Actions/ActionWorkflow.cs) |
 | How does the UI build the Action Queue? | [actions.tsx](web/src/routes/actions.tsx) → [inventory.api.ts](web/src/features/inventory/api/inventory.api.ts) |
+
+## AI collaboration narrative
+
+I built this project with an AI coding agent. The agent wrote most of the code. I set the direction, questioned the design, removed what was not needed, and checked the result.
+
+**How I directed it**
+
+- I gave it the scenario and fixed constraints first: a standard REST API, Clean Architecture, SOLID, and every external dependency behind an interface.
+- I asked it to explain each structural choice before keeping it: generic repository or specific ones, unit of work, full CQRS or a light version, vertical slices or layers. I compared its answers with my own earlier projects and kept the simplest design that fits this problem.
+- I worked in small steps (domain rules, then use cases, then API, then UI) and reviewed each step before the next.
+
+**Where I pushed back**
+
+| The agent produced | What I decided |
+| --- | --- |
+| Extra database adapters "for flexibility" | Removed. One interface and one implementation; a second database is a change in one project if it is ever needed. |
+| A fake backend inside the browser (over 1,000 lines) so the UI could run alone | Removed. The UI always calls the real API. Fake responses exist only in tests, as small stubs. |
+| A marker interface and a handler type that nothing used | Removed. |
+| Several migrations for a database that had never been released | Squashed into one initial migration. |
+| Components of several hundred lines, duplicate controls and mixed wording in the UI | Split into small files; one name per concept; duplicate controls removed. |
+
+**How I verified its work**
+
+- The build treats warnings as errors.
+- 155 backend tests: unit tests for the domain rules, integration tests against a real SQLite database (including two users acting at once), and architecture tests that fail if a layer depends on the wrong project.
+- 27 UI tests with stubbed HTTP responses, and 4 end-to-end tests that run a real browser against the real API.
+- A CI pipeline runs all of this on every push, then builds the container images.
+- I read every change before accepting it and ran the application by hand for the main workflow.
+
+**What I learned**
+
+The agent is fast, but it tends to build more than the task needs. Most of my effort went into keeping the solution small and into proving that it works, not into writing code.
