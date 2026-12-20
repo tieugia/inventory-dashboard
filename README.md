@@ -107,12 +107,7 @@ Published images are `ghcr.io/<owner>/<repo>-api` and `ghcr.io/<owner>/<repo>-we
 
 ## Deploy to Render
 
-[render.yaml](render.yaml) describes one free web service built from [deploy/render.Dockerfile](deploy/render.Dockerfile): the API and the built dashboard in a single container, so there is one URL and no CORS setup.
-
-1. In Render, choose **New → Blueprint** and pick this repository.
-2. Apply the blueprint. Every push to `main` then redeploys.
-
-The SQLite file is not on a persistent disk there, so the demo data is seeded again on every deploy or restart.
+[Deploy to Render](https://render.com/deploy?repo=https://github.com/tieugia/inventory-dashboard)
 
 ## Where to start reading the code
 
