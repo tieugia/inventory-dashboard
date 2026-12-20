@@ -30,6 +30,7 @@ public static class DependencyInjection
         app.UseStatusCodePages();
         app.UseMiddleware<TraceIdMiddleware>();
         app.UseSerilogRequestLogging();
+        app.UseBundledDashboard();
 
         app.UseCors(CorsExtensions.PolicyName);
         app.UseAuthentication();

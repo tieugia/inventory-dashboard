@@ -13,6 +13,7 @@ import { VehicleTable } from '@/features/inventory/ui/vehicle-table';
 import { formatCurrency, formatDate, formatPercent } from '@/shared/lib/format';
 import { Button } from '@/shared/ui/button';
 import { ErrorBanner } from '@/shared/ui/error-banner';
+import { QuestionHeading } from '@/shared/ui/question-heading';
 
 export const Route = createFileRoute('/')({
     component: OverviewPage,
@@ -117,25 +118,34 @@ function OverviewPage() {
                 <ErrorBanner error={summaryQuery.error} onRetry={() => summaryQuery.refetch()} />
             )}
 
-            <KpiStrip summary={summaryQuery.data} isLoading={dealersLoading || summaryQuery.isLoading} />
+            <section className="space-y-3.5">
+                <QuestionHeading step={1}>How much stock do we hold, and what does it cost?</QuestionHeading>
+                <KpiStrip summary={summaryQuery.data} isLoading={dealersLoading || summaryQuery.isLoading} />
+            </section>
 
-            <div className="grid gap-5 lg:grid-cols-2">
-                {summaryQuery.data && <ReviewCard summary={summaryQuery.data} />}
-                <AgeDistributionChart
-                    buckets={summaryQuery.data?.buckets}
-                    isLoading={dealersLoading || summaryQuery.isLoading}
-                    onSelectBucket={handleSelectBucket}
-                />
-            </div>
+            <section className="space-y-3.5">
+                <QuestionHeading step={2}>How old is the stock, and how much needs a plan?</QuestionHeading>
+                <div className="grid gap-5 lg:grid-cols-2">
+                    {summaryQuery.data && <ReviewCard summary={summaryQuery.data} />}
+                    <AgeDistributionChart
+                        buckets={summaryQuery.data?.buckets}
+                        isLoading={dealersLoading || summaryQuery.isLoading}
+                        onSelectBucket={handleSelectBucket}
+                    />
+                </div>
+            </section>
 
-            {summaryQuery.data && <AgingPlanCoverage summary={summaryQuery.data} />}
+            {summaryQuery.data && summaryQuery.data.agingUnits > 0 && (
+                <section className="space-y-3.5">
+                    <QuestionHeading step={3}>Is the aging cost covered by a plan?</QuestionHeading>
+                    <AgingPlanCoverage summary={summaryQuery.data} />
+                </section>
+            )}
 
             <section className="space-y-3.5">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                     <div>
-                        <h2 className="text-lg font-semibold tracking-tight text-foreground">
-                            Priority vehicles to review
-                        </h2>
+                        <QuestionHeading step={4}>Which vehicles should we act on first?</QuestionHeading>
                         <p className="mt-0.5 text-sm text-muted-foreground">
                             Sorted by urgency. Click any vehicle row to see why it is flagged and propose an
                             action.

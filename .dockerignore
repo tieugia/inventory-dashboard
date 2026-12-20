@@ -3,5 +3,8 @@
 **/*.db*
 .git
 .vs
-web
+**/node_modules
+web/dist
+web/e2e
+web/coverage
 TestResults

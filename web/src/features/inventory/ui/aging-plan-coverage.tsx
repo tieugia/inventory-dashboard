@@ -28,14 +28,9 @@ export function AgingPlanCoverage({ summary }: { summary: InventorySummaryDto })
             aria-label="Aging cost covered by a plan"
             className="rounded-2xl border border-border bg-surface p-5 shadow-card sm:p-6"
         >
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="text-lg font-semibold tracking-tight text-foreground">
-                    Is the aging cost covered by a plan?
-                </h2>
-                <p className="text-xs text-muted-foreground">
-                    Daily holding cost of the {summary.agingUnits} aging vehicles, by action stage
-                </p>
-            </div>
+            <p className="text-xs text-muted-foreground">
+                Daily holding cost of the {summary.agingUnits} aging vehicles, by action stage
+            </p>
 
             <p className="mt-3 rounded-xl border-l-4 border-primary bg-primary-soft px-3.5 py-2.5 text-sm text-foreground">
                 <span className="mr-2 text-[11px] font-semibold tracking-wider text-primary uppercase">
