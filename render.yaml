@@ -2,7 +2,7 @@
 # The SQLite file is not on a persistent disk, so demo data is re-seeded on every deploy or restart.
 services:
   - type: web
-    name: inventory-dashboard
+    name: lotwise-hub
     runtime: docker
     plan: free
     dockerfilePath: ./deploy/render.Dockerfile
