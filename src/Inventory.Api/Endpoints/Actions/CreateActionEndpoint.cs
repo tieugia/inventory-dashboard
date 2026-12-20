@@ -15,7 +15,7 @@ internal sealed class CreateActionEndpoint : IEndpoint
         app.MapPost("/vehicles/{vehicleId:int}/actions",
                 async (int vehicleId, Request request,
                     ICommandHandler<CreateActionCommand, ActionResponse> handler,
-                    HttpContext httpContext, CancellationToken cancellationToken) =>
+                    HttpContext httpContext, LinkGenerator links, CancellationToken cancellationToken) =>
                 {
                     var command = new CreateActionCommand(
                         vehicleId,
@@ -29,7 +29,8 @@ internal sealed class CreateActionEndpoint : IEndpoint
                         action =>
                         {
                             httpContext.Response.Headers.ETag = ETags.For(action.Version);
-                            return Results.Created($"/api/v1/actions/{action.Id}", action);
+                            var location = links.GetPathByName(httpContext, GetActionEndpoint.RouteName, new { actionId = action.Id });
+                            return Results.Created(location, action);
                         },
                         CustomResults.Problem);
                 })

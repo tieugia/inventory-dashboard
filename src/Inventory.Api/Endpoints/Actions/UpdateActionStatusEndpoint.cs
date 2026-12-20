@@ -15,7 +15,7 @@ internal sealed class UpdateActionStatusEndpoint : IEndpoint
     {
         app.MapPatch("/actions/{actionId:long}",
                 async (long actionId, Request request,
-                    [FromHeader(Name = "If-Match")] string? ifMatch,
+                    [FromHeader(Name = ETags.IfMatchHeader)] string? ifMatch,
                     ICommandHandler<UpdateActionStatusCommand, ActionResponse> handler,
                     HttpContext httpContext, CancellationToken cancellationToken) =>
                 {

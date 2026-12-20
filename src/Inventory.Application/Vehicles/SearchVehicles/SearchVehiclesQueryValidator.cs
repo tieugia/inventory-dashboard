@@ -4,8 +4,6 @@ namespace Inventory.Application.Vehicles.SearchVehicles;
 
 public sealed class SearchVehiclesQueryValidator : AbstractValidator<SearchVehiclesQuery>
 {
-    private static readonly string[] AllowedStatusValues = ["in_stock", "sold", "all"];
-
     public SearchVehiclesQueryValidator()
     {
         RuleFor(x => x.Page)
@@ -39,11 +37,11 @@ public sealed class SearchVehiclesQueryValidator : AbstractValidator<SearchVehic
             .WithMessage("Must be one of 0-30, 31-60, 61-90, 90+.");
 
         RuleFor(x => x.Status)
-            .Must(status => AllowedStatusValues.Contains((status ?? "in_stock").ToLowerInvariant()))
-            .WithMessage("Must be one of in_stock, sold, all.");
+            .Must(StatusFilter.IsAllowed)
+            .WithMessage($"Must be one of {string.Join(", ", StatusFilter.Allowed)}.");
 
         RuleFor(x => x.Status)
-            .Must((query, status) => !HasAgeFilter(query) || string.Equals(status ?? "in_stock", "in_stock", StringComparison.OrdinalIgnoreCase))
+            .Must((query, status) => !HasAgeFilter(query) || StatusFilter.Normalize(status) == StatusFilter.InStock)
             .WithMessage("Age filters (minAge, maxAge, ageBucket, aging) apply to in-stock vehicles only.");
 
         RuleFor(x => x.Sort)

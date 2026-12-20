@@ -1,4 +1,5 @@
 using System.Diagnostics.Metrics;
+using System.Text.Json;
 using Inventory.Application.Abstractions.Observability;
 
 namespace Inventory.Infrastructure.Observability;
@@ -20,31 +21,15 @@ public sealed class OpenTelemetryInventoryMetrics : IInventoryMetrics
     }
 
     public void ActionCreated(ActionType actionType) =>
-        _created.Add(1, new KeyValuePair<string, object?>("type", FormatActionType(actionType)));
+        _created.Add(1, new KeyValuePair<string, object?>("type", TagValue(actionType)));
 
     public void ActionTransitioned(ActionStatus fromStatus, ActionStatus toStatus) => _transitions.Add(1,
-        new KeyValuePair<string, object?>("from", FormatActionStatus(fromStatus)),
-        new KeyValuePair<string, object?>("to", FormatActionStatus(toStatus)));
+        new KeyValuePair<string, object?>("from", TagValue(fromStatus)),
+        new KeyValuePair<string, object?>("to", TagValue(toStatus)));
 
     public void WriteRejected(string reason) =>
         _rejected.Add(1, new KeyValuePair<string, object?>("reason", reason));
 
-    private static string FormatActionType(ActionType actionType) => actionType switch
-    {
-        ActionType.PriceReduction => "price_reduction",
-        ActionType.Transfer => "transfer",
-        ActionType.Wholesale => "wholesale",
-        ActionType.Promotion => "promotion",
-        ActionType.Other => "other",
-        _ => throw new ArgumentOutOfRangeException(nameof(actionType)),
-    };
-
-    private static string FormatActionStatus(ActionStatus status) => status switch
-    {
-        ActionStatus.Proposed => "proposed",
-        ActionStatus.Approved => "approved",
-        ActionStatus.Done => "done",
-        ActionStatus.Cancelled => "cancelled",
-        _ => throw new ArgumentOutOfRangeException(nameof(status)),
-    };
+    private static string TagValue<TEnum>(TEnum value) where TEnum : struct, Enum =>
+        JsonNamingPolicy.SnakeCaseLower.ConvertName(value.ToString());
 }

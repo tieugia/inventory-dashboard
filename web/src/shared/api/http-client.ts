@@ -1,5 +1,6 @@
 import type { z } from 'zod';
 import { env } from '@/shared/config/env';
+import { HTTP_HEADERS, JSON_MEDIA_TYPE } from './http-headers';
 import { ApiError, ProblemDetailsSchema } from './problem-details';
 
 export type QueryParamValue = string | number | boolean | null | undefined;
@@ -64,17 +65,17 @@ export function createHttpClient(baseUrl: string): HttpClient {
     return {
         async request<T>(options: RequestOptions<T>): Promise<HttpResponse<T>> {
             const headers = new Headers();
-            headers.set('Accept', 'application/json');
-            headers.set('X-Request-Id', createRequestId());
+            headers.set(HTTP_HEADERS.accept, JSON_MEDIA_TYPE);
+            headers.set(HTTP_HEADERS.requestId, createRequestId());
 
             if (options.body !== undefined) {
-                headers.set('Content-Type', 'application/json');
+                headers.set(HTTP_HEADERS.contentType, JSON_MEDIA_TYPE);
             }
             if (options.actor) {
-                headers.set('X-User', options.actor);
+                headers.set(HTTP_HEADERS.actor, options.actor);
             }
             if (options.etag) {
-                headers.set('If-Match', options.etag);
+                headers.set(HTTP_HEADERS.ifMatch, options.etag);
             }
 
             const url = buildUrl(baseUrl, options.path, options.query);
@@ -85,8 +86,8 @@ export function createHttpClient(baseUrl: string): HttpClient {
                 signal: options.signal,
             });
 
-            const traceId = response.headers.get('X-Trace-Id');
-            const etag = response.headers.get('ETag');
+            const traceId = response.headers.get(HTTP_HEADERS.traceId);
+            const etag = response.headers.get(HTTP_HEADERS.etag);
             const payload = await safeParseJson(response);
 
             if (!response.ok) {

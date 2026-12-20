@@ -7,6 +7,8 @@ namespace Inventory.Api.Endpoints.Actions;
 
 internal sealed class GetActionEndpoint : IEndpoint
 {
+    public const string RouteName = "GetAction";
+
     public void MapEndpoint(RouteGroupBuilder app)
     {
         app.MapGet("/actions/{actionId:long}",
@@ -23,7 +25,7 @@ internal sealed class GetActionEndpoint : IEndpoint
                         CustomResults.Problem);
                 })
             .WithTags(Tags.Actions)
-            .WithName("GetAction")
+            .WithName(RouteName)
             .WithSummary("The action with its ETag; send that ETag back in If-Match to change it.")
             .Produces<ActionResponse>()
             .ProducesProblem(StatusCodes.Status404NotFound);

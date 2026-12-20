@@ -2,6 +2,8 @@ namespace Inventory.Api.Http;
 
 public static class ETags
 {
+    public const string IfMatchHeader = "If-Match";
+
     public static string For(int version) => $"\"{version}\"";
 
     public static int? ParseIfMatch(string? headerValue)

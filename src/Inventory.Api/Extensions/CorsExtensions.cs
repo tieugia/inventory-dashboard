@@ -1,3 +1,8 @@
+using Inventory.Api.Http;
+using Inventory.Api.Middleware;
+using Inventory.Infrastructure.Authentication;
+using Microsoft.Net.Http.Headers;
+
 namespace Inventory.Api.Extensions;
 
 internal static class CorsExtensions
@@ -11,8 +16,10 @@ internal static class CorsExtensions
         {
             if (allowedOrigins.Length > 0) policy.WithOrigins(allowedOrigins);
             policy.AllowAnyMethod()
-                .WithHeaders("Content-Type", "If-Match", "X-User", "X-Request-Id", "Authorization")
-                .WithExposedHeaders("ETag", "Location", "X-Trace-Id", "X-Request-Id");
+                .WithHeaders(HeaderNames.ContentType, HeaderNames.Authorization, ETags.IfMatchHeader,
+                    ActorAuthenticationHandler.Header, TraceIdMiddleware.RequestIdHeader)
+                .WithExposedHeaders(HeaderNames.ETag, HeaderNames.Location,
+                    TraceIdMiddleware.TraceHeader, TraceIdMiddleware.RequestIdHeader);
         }));
         return services;
     }

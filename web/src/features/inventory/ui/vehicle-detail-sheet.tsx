@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { useCreateActionMutation, useVehicleActionsQuery } from '@/features/actions/api/action.queries';
-import type { ActionType } from '@/features/actions/model/action.schemas';
+import { MAX_ACTION_NOTE_LENGTH, type ActionType } from '@/features/actions/model/action.schemas';
 import { ActionAuditTimeline } from '@/features/actions/ui/action-audit-timeline';
 import { CreateActionDialog } from '@/features/actions/ui/create-action-dialog';
 import { OpenActionCard } from '@/features/actions/ui/open-action-card';
@@ -47,7 +47,7 @@ export function VehicleDetailSheet({ vehicleId, onClose }: VehicleDetailSheetPro
             vehicleId: detail.vehicle.id,
             request: {
                 type: rec.type,
-                note: rec.rationale.slice(0, 1000),
+                note: rec.rationale.slice(0, MAX_ACTION_NOTE_LENGTH),
                 targetPrice: rec.targetPrice,
                 targetDealershipId: rec.targetDealershipId,
             },
@@ -61,7 +61,7 @@ export function VehicleDetailSheet({ vehicleId, onClose }: VehicleDetailSheetPro
                 type: rec.type,
                 targetPrice: rec.targetPrice,
                 targetDealershipId: rec.targetDealershipId,
-                note: rec.rationale.slice(0, 1000),
+                note: rec.rationale.slice(0, MAX_ACTION_NOTE_LENGTH),
             });
         } else {
             setDialogInitialValues(undefined);

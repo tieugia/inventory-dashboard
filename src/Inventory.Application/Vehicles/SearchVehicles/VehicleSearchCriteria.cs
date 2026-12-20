@@ -9,7 +9,7 @@ internal sealed record VehicleSearchCriteria(VehicleFilter? Filter, SortSpec Sor
     {
         var page = query.Page ?? 1;
         var pageSize = query.PageSize ?? Paging.DefaultPageSize;
-        var status = ParseStatus(query.Status);
+        var status = StatusFilter.ToVehicleStatus(query.Status);
         AgeBucket? bucket = Aging.TryParseBucket(query.AgeBucket, out var parsedBucket) ? parsedBucket : null;
         SortSpec.TryParse(query.Sort, out var sort);
 
@@ -28,13 +28,6 @@ internal sealed record VehicleSearchCriteria(VehicleFilter? Filter, SortSpec Sor
 
         return new VehicleSearchCriteria(filter, sort, page, pageSize);
     }
-
-    private static VehicleStatus? ParseStatus(string? status) => (status ?? "in_stock").ToLowerInvariant() switch
-    {
-        "sold" => VehicleStatus.Sold,
-        "all" => null,
-        _ => VehicleStatus.InStock,
-    };
 
     private static AgeRange ComputeAgeBounds(SearchVehiclesQuery query, AgeBucket? ageBucket, int agingThresholdDays)
     {

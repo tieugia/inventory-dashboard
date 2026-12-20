@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { listDealerships } from '@/features/dealerships/api/dealership.api';
+import { CACHE_TIMES } from '@/shared/api/cache-times';
 import { queryKeys } from '@/shared/api/query-keys';
 import { useDealershipSelection } from '@/shared/state/dealership-context';
 
@@ -8,7 +9,7 @@ export function useDealershipsQuery() {
     return useQuery({
         queryKey: queryKeys.dealerships.all,
         queryFn: ({ signal }) => listDealerships(signal),
-        staleTime: 5 * 60_000,
+        staleTime: CACHE_TIMES.referenceDataStale,
     });
 }
 
