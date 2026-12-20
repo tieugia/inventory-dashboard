@@ -105,9 +105,9 @@ One GitHub Actions workflow, [ci.yml](.github/workflows/ci.yml):
 
 Published images are `ghcr.io/<owner>/<repo>-api` and `ghcr.io/<owner>/<repo>-web`, tagged `latest`, the commit SHA, and the version for tagged releases.
 
-## Deploy to Render
+## Live demo
 
-[Deploy to Render](https://render.com/deploy?repo=https://github.com/tieugia/inventory-dashboard)
+<https://lotwise-hub.onrender.com> (hosted on Render)
 
 ## Where to start reading the code
 
