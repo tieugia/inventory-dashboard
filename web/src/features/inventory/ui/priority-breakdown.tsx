@@ -13,7 +13,7 @@ export function PriorityBreakdown({ score, reasons }: PriorityBreakdownProps) {
             <div className="flex items-center justify-between">
                 <div>
                     <h4 className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-                        Why it ranked here (priority breakdown)
+                        Why this priority
                     </h4>
                     <p className="mt-0.5 text-[11px] text-muted-foreground">
                         Scores up to 100 — higher scores need attention sooner.

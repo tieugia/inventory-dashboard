@@ -74,7 +74,7 @@ function InventoryPage() {
                         )}
                     </div>
                     <p className="mt-1 text-sm text-muted-foreground">
-                        Search by make, model, or time on lot. Click any vehicle row to inspect its priority
+                        Search by make, model, or days in stock. Click any vehicle row to inspect its priority
                         score, recommendation, and action history.
                     </p>
                 </div>

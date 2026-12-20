@@ -67,7 +67,7 @@ export const PAGE_SIZE_OPTIONS = [10, 25, 50] as const;
 
 export const PRIORITY_REASON_LABELS: Record<string, { label: string; maxPoints: number }> = {
     age: { label: 'Age past threshold', maxPoints: 40 },
-    margin: { label: 'Margin consumed by interest', maxPoints: 30 },
+    margin: { label: 'Margin used up by holding cost', maxPoints: 30 },
     slow_model: { label: 'Slow model supply', maxPoints: 20 },
     no_action: { label: 'No open action', maxPoints: 10 },
 };
@@ -80,7 +80,7 @@ export function getPriorityTier(score: number): {
 } {
     if (score >= 70) {
         return {
-            label: 'Critical',
+            label: 'Urgent',
             variant: 'critical',
             ringClass: 'border-critical-border bg-critical-soft text-critical',
             barClass: 'bg-critical',
@@ -88,7 +88,7 @@ export function getPriorityTier(score: number): {
     }
     if (score >= 40) {
         return {
-            label: 'Elevated',
+            label: 'Watch',
             variant: 'warning',
             ringClass: 'border-warning-border bg-warning-soft text-warning',
             barClass: 'bg-warning',

@@ -82,7 +82,7 @@ export function AgeDistributionChart({ buckets, isLoading, onSelectBucket }: Age
                             onClick={() => setMetric(key)}
                             className="rounded-lg px-2.5 py-1 text-xs font-medium text-muted-foreground transition-all aria-pressed:bg-surface aria-pressed:text-foreground aria-pressed:shadow-xs"
                         >
-                            {key === 'units' ? 'Vehicles' : 'Interest cost'}
+                            {key === 'units' ? 'Vehicles' : 'Holding cost'}
                         </button>
                     ))}
                 </div>

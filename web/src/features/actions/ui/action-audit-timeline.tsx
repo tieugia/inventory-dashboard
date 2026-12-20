@@ -4,7 +4,6 @@ import { useActionEventsQuery, useVehicleActionsQuery } from '@/features/actions
 import { ACTION_STATUS_META, ACTION_TYPE_META } from '@/features/actions/model/action.constants';
 import type { ActionDto } from '@/features/actions/model/action.schemas';
 import { ActionStatusBadge } from '@/features/actions/ui/action-status-badge';
-import { ActionTransitionControls } from '@/features/actions/ui/action-transition-controls';
 import { cn } from '@/shared/lib/cn';
 import { formatCurrency, formatDateTime, formatRelativeTime, getInitials } from '@/shared/lib/format';
 import { ErrorBanner } from '@/shared/ui/error-banner';
@@ -128,19 +127,6 @@ function ActionHistoryItem({ action, defaultExpanded }: { action: ActionDto; def
 
             {action.note && (
                 <p className="mt-2.5 text-xs leading-relaxed text-muted-foreground">{action.note}</p>
-            )}
-
-            {action.allowedNextStatuses.length > 0 && (
-                <div className="mt-3 border-t border-border pt-3">
-                    <ActionTransitionControls
-                        actionId={action.id}
-                        vehicleId={action.vehicleId}
-                        version={action.version}
-                        allowedNextStatuses={action.allowedNextStatuses}
-                        showVersion
-                        compact
-                    />
-                </div>
             )}
 
             {expanded && <ActionEventsList actionId={action.id} />}

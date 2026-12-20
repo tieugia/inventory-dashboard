@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Flame, RotateCcw, Search, SlidersHorizontal, Sparkles } from 'lucide-react';
+import { RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
 import { AGE_BUCKETS, VEHICLE_SORT_OPTIONS } from '@/features/inventory/model/inventory.constants';
 import type {
     AgeBucket,
@@ -28,6 +28,7 @@ export function VehicleFilters({ params, onChange, onReset }: VehicleFiltersProp
     const [modelInput, setModelInput] = useState(params.model ?? '');
     const [syncedMake, setSyncedMake] = useState(params.make);
     const [syncedModel, setSyncedModel] = useState(params.model);
+    const [customRangeOpen, setCustomRangeOpen] = useState(false);
 
     if (syncedMake !== params.make) {
         setSyncedMake(params.make);
@@ -96,116 +97,11 @@ export function VehicleFilters({ params, onChange, onReset }: VehicleFiltersProp
         });
     };
 
-    const isAgingPreset = status === 'in_stock' && params.aging === true && !params.ageBucket;
-    const isUrgentPreset = status === 'in_stock' && params.sort === '-priority' && !params.aging;
-    const isWatchPreset = status === 'in_stock' && params.ageBucket === '61-90' && !params.aging;
-    const isAllInStockPreset =
-        status === 'in_stock' &&
-        !params.aging &&
-        !params.ageBucket &&
-        params.minAge === undefined &&
-        params.maxAge === undefined &&
-        !params.make &&
-        !params.model &&
-        params.sort === '-age';
+    const hasCustomRange = params.minAge !== undefined || params.maxAge !== undefined;
+    const showCustomRange = !ageFiltersDisabled && (customRangeOpen || hasCustomRange);
 
     return (
         <div className="space-y-3.5 rounded-2xl border border-border bg-surface p-4 shadow-card sm:p-5">
-            {/* Beginner-friendly quick presets */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 pb-3">
-                <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Quick views">
-                    <span className="mr-1 text-xs font-semibold text-muted-foreground">Quick views:</span>
-                    <button
-                        type="button"
-                        onClick={onReset}
-                        className={cn(
-                            'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-all',
-                            isAllInStockPreset
-                                ? 'border-primary/30 bg-primary-soft text-primary'
-                                : 'border-border bg-surface-muted/50 text-muted-foreground hover:border-border-strong hover:text-foreground',
-                        )}
-                    >
-                        All in stock
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() =>
-                            onChange({
-                                status: 'in_stock',
-                                aging: true,
-                                ageBucket: undefined,
-                                minAge: undefined,
-                                maxAge: undefined,
-                                sort: '-priority',
-                                page: 1,
-                            })
-                        }
-                        className={cn(
-                            'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-all',
-                            isAgingPreset
-                                ? 'border-critical-border bg-critical-soft text-critical'
-                                : 'border-border bg-surface-muted/50 text-muted-foreground hover:border-border-strong hover:text-foreground',
-                        )}
-                    >
-                        <Flame className="size-3" aria-hidden="true" />
-                        Aging stock
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() =>
-                            onChange({
-                                status: 'in_stock',
-                                aging: undefined,
-                                ageBucket: undefined,
-                                sort: '-priority',
-                                page: 1,
-                            })
-                        }
-                        className={cn(
-                            'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-all',
-                            isUrgentPreset
-                                ? 'border-primary/30 bg-primary-soft text-primary'
-                                : 'border-border bg-surface-muted/50 text-muted-foreground hover:border-border-strong hover:text-foreground',
-                        )}
-                    >
-                        <Sparkles className="size-3" aria-hidden="true" />
-                        Highest priority
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() =>
-                            onChange({
-                                status: 'in_stock',
-                                aging: undefined,
-                                ageBucket: '61-90',
-                                minAge: undefined,
-                                maxAge: undefined,
-                                sort: '-age',
-                                page: 1,
-                            })
-                        }
-                        className={cn(
-                            'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-all',
-                            isWatchPreset
-                                ? 'border-warning-border bg-warning-soft text-warning'
-                                : 'border-border bg-surface-muted/50 text-muted-foreground hover:border-border-strong hover:text-foreground',
-                        )}
-                    >
-                        Watch list (61–90d)
-                    </button>
-                </div>
-
-                {activeFilterCount > 0 && (
-                    <Button variant="ghost" size="xs" onClick={onReset}>
-                        <RotateCcw className="size-3" />
-                        Reset filters
-                        <Badge variant="primary" className="ml-0.5 px-1.5 py-0 text-[10px]">
-                            {activeFilterCount}
-                        </Badge>
-                    </Button>
-                )}
-            </div>
-
             {/* Primary search & sort row */}
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                 <div className="flex flex-1 flex-wrap items-center gap-2.5">
@@ -239,6 +135,15 @@ export function VehicleFilters({ params, onChange, onReset }: VehicleFiltersProp
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2.5">
+                    {activeFilterCount > 0 && (
+                        <Button variant="ghost" size="sm" onClick={onReset}>
+                            <RotateCcw className="size-3.5" />
+                            Clear filters
+                            <Badge variant="primary" className="ml-0.5 px-1.5 py-0 text-[10px]">
+                                {activeFilterCount}
+                            </Badge>
+                        </Button>
+                    )}
                     <Select
                         value={params.sort ?? '-age'}
                         onValueChange={(value) => onChange({ sort: value as VehicleSort, page: 1 })}
@@ -275,7 +180,7 @@ export function VehicleFilters({ params, onChange, onReset }: VehicleFiltersProp
                         role="group"
                         aria-label="Age buckets"
                     >
-                        <span className="mr-1 text-xs font-medium text-muted-foreground">Days on lot:</span>
+                        <span className="mr-1 text-xs font-medium text-muted-foreground">Days in stock:</span>
                         {AGE_BUCKETS.map((item) => {
                             const selected = !ageFiltersDisabled && params.ageBucket === item.bucket;
                             return (
@@ -326,41 +231,54 @@ export function VehicleFilters({ params, onChange, onReset }: VehicleFiltersProp
                     </div>
 
                     <div className="flex items-center gap-1.5 border-l border-border pl-3">
-                        <span className="hidden text-xs text-muted-foreground sm:inline">Custom:</span>
-                        <Input
-                            type="number"
-                            min="0"
-                            aria-label="Minimum age in days"
-                            placeholder="Min d"
+                        <button
+                            type="button"
                             disabled={ageFiltersDisabled}
-                            value={ageFiltersDisabled ? '' : (params.minAge ?? '')}
-                            onChange={(event) => {
-                                const raw = event.target.value;
-                                onChange({
-                                    minAge: raw === '' ? undefined : Math.max(0, Number(raw)),
-                                    page: 1,
-                                });
-                            }}
-                            className="tabular h-8 w-20 text-xs"
-                        />
-                        <span className="text-xs text-muted-foreground">–</span>
-                        <Input
-                            type="number"
-                            min="0"
-                            aria-label="Maximum age in days"
-                            placeholder="Max d"
-                            disabled={ageFiltersDisabled}
-                            value={ageFiltersDisabled ? '' : (params.maxAge ?? '')}
-                            onChange={(event) => {
-                                const raw = event.target.value;
-                                onChange({
-                                    maxAge: raw === '' ? undefined : Math.max(0, Number(raw)),
-                                    page: 1,
-                                });
-                            }}
-                            className="tabular h-8 w-20 text-xs"
-                        />
+                            aria-expanded={showCustomRange}
+                            onClick={() => setCustomRangeOpen((open) => !open)}
+                            className="text-xs font-medium text-primary hover:underline disabled:pointer-events-none disabled:text-muted-foreground"
+                        >
+                            Custom range
+                        </button>
                     </div>
+
+                    {showCustomRange && (
+                        <div className="flex items-center gap-1.5 border-l border-border pl-3">
+                            <Input
+                                type="number"
+                                min="0"
+                                aria-label="Minimum age in days"
+                                placeholder="Min d"
+                                disabled={ageFiltersDisabled}
+                                value={ageFiltersDisabled ? '' : (params.minAge ?? '')}
+                                onChange={(event) => {
+                                    const raw = event.target.value;
+                                    onChange({
+                                        minAge: raw === '' ? undefined : Math.max(0, Number(raw)),
+                                        page: 1,
+                                    });
+                                }}
+                                className="tabular h-8 w-20 text-xs"
+                            />
+                            <span className="text-xs text-muted-foreground">–</span>
+                            <Input
+                                type="number"
+                                min="0"
+                                aria-label="Maximum age in days"
+                                placeholder="Max d"
+                                disabled={ageFiltersDisabled}
+                                value={ageFiltersDisabled ? '' : (params.maxAge ?? '')}
+                                onChange={(event) => {
+                                    const raw = event.target.value;
+                                    onChange({
+                                        maxAge: raw === '' ? undefined : Math.max(0, Number(raw)),
+                                        page: 1,
+                                    });
+                                }}
+                                className="tabular h-8 w-20 text-xs"
+                            />
+                        </div>
+                    )}
                 </div>
             </SimpleTooltip>
         </div>

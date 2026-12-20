@@ -1,15 +1,6 @@
 import { useState } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
-import {
-    AlertCircle,
-    ArrowRight,
-    CheckCircle2,
-    ChevronRight,
-    ClipboardCheck,
-    ClipboardList,
-    Clock,
-    Sparkles,
-} from 'lucide-react';
+import { AlertCircle, CheckCircle2, ClipboardCheck, ClipboardList, Clock, Sparkles } from 'lucide-react';
 import { ACTION_TYPE_META, ALLOWED_TRANSITIONS } from '@/features/actions/model/action.constants';
 import { ActionStatusBadge } from '@/features/actions/ui/action-status-badge';
 import { ActionTransitionControls } from '@/features/actions/ui/action-transition-controls';
@@ -23,7 +14,6 @@ import { Button } from '@/shared/ui/button';
 import { EmptyState } from '@/shared/ui/empty-state';
 import { ErrorBanner } from '@/shared/ui/error-banner';
 import { Skeleton } from '@/shared/ui/skeleton';
-import { Tabs, TabsList, TabsTrigger } from '@/shared/ui/tabs';
 import { VehicleDetailSheet } from '@/features/inventory/ui/vehicle-detail-sheet';
 
 export const Route = createFileRoute('/actions')({
@@ -50,6 +40,16 @@ function ActionsQueuePage() {
     };
 
     const stages = [
+        {
+            key: 'all' as const,
+            step: null,
+            title: 'All aging',
+            hint: 'Every vehicle past the aging threshold',
+            count: queue.data?.all.length ?? 0,
+            icon: ClipboardList,
+            activeBorder: 'border-primary/30 bg-primary-soft/60 ring-1 ring-primary/30',
+            iconColor: 'bg-primary-soft text-primary',
+        },
         {
             key: 'needs_action' as const,
             step: 'Step 1',
@@ -96,23 +96,30 @@ function ActionsQueuePage() {
                               ? 'Step 2: Review each proposed action and approve it so your team can execute.'
                               : activeTab === 'approved'
                                 ? 'Step 3: Once the price drop, transfer, or promo is live, mark the action done.'
-                                : 'Work aging vehicles from left to right: propose a plan, approve it, then mark it done.'}
+                                : 'Every aging vehicle moves through three steps: propose an action, approve it, then mark it done.'}
                     </p>
                 </div>
             </div>
 
-            {/* Visual 3-stage workflow pipeline */}
-            <div className="grid gap-3 md:grid-cols-3" role="region" aria-label="Workflow stages">
-                {stages.map((stage, index) => {
+            {/* One switcher: the three workflow stages, plus "All" */}
+            <div
+                className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+                role="tablist"
+                aria-label="Workflow stages"
+            >
+                {stages.map((stage) => {
                     const Icon = stage.icon;
                     const isActive = activeTab === stage.key;
                     return (
                         <button
                             key={stage.key}
                             type="button"
+                            role="tab"
+                            aria-selected={isActive}
+                            aria-label={`${stage.title} ${stage.count}`}
                             onClick={() => selectTab(stage.key)}
                             className={cn(
-                                'group relative flex items-center justify-between gap-3 rounded-2xl border p-4 text-left shadow-card transition-all hover:-translate-y-0.5',
+                                'flex items-center justify-between gap-3 rounded-2xl border p-4 text-left shadow-card transition-all hover:-translate-y-0.5',
                                 isActive
                                     ? stage.activeBorder
                                     : 'border-border bg-surface hover:border-border-strong',
@@ -128,70 +135,22 @@ function ActionsQueuePage() {
                                     <Icon className="size-4" aria-hidden="true" />
                                 </span>
                                 <div className="min-w-0">
-                                    <div className="flex items-center gap-1.5">
+                                    {stage.step && (
                                         <span className="font-mono text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
                                             {stage.step}
                                         </span>
-                                    </div>
-                                    <p className="mt-0.5 text-sm font-semibold text-foreground">
-                                        {stage.title}
-                                    </p>
+                                    )}
+                                    <p className="text-sm font-semibold text-foreground">{stage.title}</p>
                                     <p className="mt-0.5 text-xs text-muted-foreground">{stage.hint}</p>
                                 </div>
                             </div>
-
-                            <div className="flex shrink-0 items-center gap-1.5">
-                                <span className="tabular text-2xl font-[var(--font-display)] font-bold text-foreground">
-                                    {stage.count}
-                                </span>
-                                {index < stages.length - 1 ? (
-                                    <ArrowRight
-                                        className="hidden size-4 text-muted-foreground/50 md:block"
-                                        aria-hidden="true"
-                                    />
-                                ) : (
-                                    <ChevronRight
-                                        className="size-4 text-muted-foreground/50 transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
-                                        aria-hidden="true"
-                                    />
-                                )}
-                            </div>
+                            <span className="tabular shrink-0 text-2xl font-[var(--font-display)] font-bold text-foreground">
+                                {stage.count}
+                            </span>
                         </button>
                     );
                 })}
             </div>
-
-            <Tabs value={activeTab} onValueChange={(value) => selectTab(value as QueueTab)}>
-                <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:flex sm:w-fit">
-                    <TabsTrigger value="all">
-                        All aging
-                        <Badge variant="neutral" className="tabular ml-1 px-1.5 py-0 font-mono text-[10px]">
-                            {queue.data?.all.length ?? 0}
-                        </Badge>
-                    </TabsTrigger>
-                    <TabsTrigger value="needs_action">
-                        Needs action
-                        <Badge
-                            variant={queue.data?.needs_action.length ? 'critical' : 'neutral'}
-                            className="tabular ml-1 px-1.5 py-0 font-mono text-[10px]"
-                        >
-                            {queue.data?.needs_action.length ?? 0}
-                        </Badge>
-                    </TabsTrigger>
-                    <TabsTrigger value="proposed">
-                        Proposed
-                        <Badge variant="warning" className="tabular ml-1 px-1.5 py-0 font-mono text-[10px]">
-                            {queue.data?.proposed.length ?? 0}
-                        </Badge>
-                    </TabsTrigger>
-                    <TabsTrigger value="approved">
-                        Approved
-                        <Badge variant="info" className="tabular ml-1 px-1.5 py-0 font-mono text-[10px]">
-                            {queue.data?.approved.length ?? 0}
-                        </Badge>
-                    </TabsTrigger>
-                </TabsList>
-            </Tabs>
 
             {queue.error ? (
                 <ErrorBanner error={queue.error} onRetry={() => queue.refetch()} />
@@ -271,13 +230,13 @@ function ActionsQueuePage() {
                                                 variant="critical"
                                                 className="tabular px-2 py-0 text-[10px]"
                                             >
-                                                {formatDays(vehicle.ageDays)} on lot
+                                                {formatDays(vehicle.ageDays)} in stock
                                             </Badge>
                                         </div>
                                         <div className="tabular flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
                                             <span className="font-mono text-[11px]">{vehicle.vin}</span>
                                             <span>
-                                                Interest:{' '}
+                                                Holding cost:{' '}
                                                 <strong className="text-foreground">
                                                     {formatCurrency(vehicle.holdingCost)}
                                                 </strong>

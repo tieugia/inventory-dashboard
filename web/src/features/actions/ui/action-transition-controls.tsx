@@ -18,7 +18,6 @@ interface ActionTransitionControlsProps {
     version: number;
     allowedNextStatuses: readonly ActionStatus[];
     compact?: boolean;
-    showVersion?: boolean;
     withNotePopover?: boolean;
     className?: string;
 }
@@ -40,7 +39,6 @@ export function ActionTransitionControls({
     version,
     allowedNextStatuses,
     compact = false,
-    showVersion = false,
     withNotePopover = true,
     className,
 }: ActionTransitionControlsProps) {
@@ -76,14 +74,6 @@ export function ActionTransitionControls({
 
     return (
         <div className={cn('flex flex-wrap items-center gap-1.5', className)}>
-            {showVersion && (
-                <span
-                    className="tabular mr-1 rounded border border-border bg-surface-muted px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground"
-                    title="Optimistic concurrency version (ETag)"
-                >
-                    v{version}
-                </span>
-            )}
             {transitions.map((nextStatus) => {
                 const meta = TRANSITION_META[nextStatus];
                 const Icon = getTransitionIcon(nextStatus);

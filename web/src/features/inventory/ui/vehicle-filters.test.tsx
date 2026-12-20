@@ -54,7 +54,7 @@ describe('VehicleFilters', () => {
 
         expect(screen.getByRole('button', { name: '90+d' })).toBeDisabled();
         expect(screen.getByRole('switch', { name: /aging only/i })).toBeDisabled();
-        expect(screen.getByLabelText(/minimum age/i)).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'Custom range' })).toBeDisabled();
     });
 
     it('toggles age bucket filter when clicked', async () => {
@@ -76,5 +76,20 @@ describe('VehicleFilters', () => {
 
         await user.click(screen.getByRole('button', { name: '61-90d' }));
         expect(onChange).toHaveBeenCalledWith({ ageBucket: '61-90', page: 1 });
+    });
+
+    it('reveals the custom day range only when asked for', async () => {
+        const user = userEvent.setup();
+        renderWithProviders(
+            <VehicleFilters
+                params={{ status: 'in_stock', sort: '-age', page: 1, pageSize: 25 }}
+                onChange={vi.fn()}
+                onReset={vi.fn()}
+            />,
+        );
+
+        expect(screen.queryByLabelText(/minimum age/i)).not.toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Custom range' }));
+        expect(screen.getByLabelText(/minimum age/i)).toBeInTheDocument();
     });
 });

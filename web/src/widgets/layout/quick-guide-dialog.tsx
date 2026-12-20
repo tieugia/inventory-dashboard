@@ -21,7 +21,7 @@ const WORKFLOW_STEPS = [
         step: '1',
         title: 'Spot aging vehicles',
         description:
-            'Vehicles sitting past the aging threshold cost daily interest. Use Overview or Inventory to find them fast.',
+            'Vehicles sitting past the aging threshold add holding cost every day. Use Overview or Inventory to find them fast.',
         icon: Search,
         color: 'bg-warning-soft text-warning border-warning-border',
     },
@@ -47,11 +47,11 @@ const GLOSSARY = [
     {
         term: 'Priority score (0–100)',
         meaning:
-            'Higher means more urgent. Combines days over threshold, interest eating into margin, slow model demand, and missing actions.',
+            'Higher means more urgent. Combines days over threshold, holding cost eating into margin, slow model demand, and missing actions.',
         icon: Sparkles,
     },
     {
-        term: 'Holding cost / interest',
+        term: 'Holding cost',
         meaning: 'Floorplan financing cost accumulating every day a vehicle remains unsold on the lot.',
         icon: Coins,
     },

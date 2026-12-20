@@ -111,18 +111,18 @@ export function KpiStrip({ summary, isLoading }: { summary?: InventorySummaryDto
                         {formatCompactCurrency(summary.stockValueAtCost)}
                     </dd>
                     <dd className="mt-1 text-xs text-muted-foreground">
-                        {formatCurrency(summary.holdingCostToDate)} interest to date
+                        {formatCurrency(summary.holdingCostToDate)} holding cost to date
                     </dd>
                 </div>
             </div>
 
-            {/* Daily interest */}
+            {/* Daily holding cost */}
             <div className="relative flex flex-col justify-between rounded-2xl border border-border bg-surface p-4 shadow-card sm:p-5">
                 <dt className="flex items-center justify-between gap-2 text-[13px] font-medium text-muted-foreground sm:text-sm">
                     <span className="flex items-center gap-1.5">
-                        Daily interest
+                        Daily holding cost
                         <HelpTip
-                            label="About daily interest"
+                            label="About daily holding cost"
                             text="Estimated floorplan financing interest charged every day across your current inventory."
                         />
                     </span>

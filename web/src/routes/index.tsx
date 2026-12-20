@@ -5,7 +5,6 @@ import { useActiveDealership } from '@/features/dealerships/api/dealership.queri
 import { useInventorySummaryQuery, useVehiclesQuery } from '@/features/inventory/api/inventory.queries';
 import type { AgeBucket, VehicleSummaryDto } from '@/features/inventory/model/inventory.schemas';
 import { AgeDistributionChart } from '@/features/inventory/ui/age-distribution-chart';
-import { GettingStartedBanner } from '@/features/inventory/ui/getting-started-banner';
 import { KpiStrip } from '@/features/inventory/ui/kpi-strip';
 import { ReviewCard } from '@/features/inventory/ui/review-card';
 import { VehicleDetailSheet } from '@/features/inventory/ui/vehicle-detail-sheet';
@@ -112,11 +111,6 @@ function OverviewPage() {
                     </Button>
                 </div>
             </div>
-
-            <GettingStartedBanner
-                agingThresholdDays={activeDealership?.agingThresholdDays}
-                unworkedCount={summaryQuery.data?.agingUnitsWithoutAction}
-            />
 
             {summaryQuery.error && (
                 <ErrorBanner error={summaryQuery.error} onRetry={() => summaryQuery.refetch()} />

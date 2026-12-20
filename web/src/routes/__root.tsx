@@ -1,8 +1,5 @@
 import { createRootRoute, Link, Outlet } from '@tanstack/react-router';
-import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
-import { TanStackRouterDevtools } from '@tanstack/react-router-devtools';
 import { AlertTriangle, Compass } from 'lucide-react';
-import { env } from '@/shared/config/env';
 import { getErrorMessage } from '@/shared/api/problem-details';
 import { Button } from '@/shared/ui/button';
 import { EmptyState } from '@/shared/ui/empty-state';
@@ -18,12 +15,6 @@ function RootLayout() {
     return (
         <AppShell>
             <Outlet />
-            {env.isDev && (
-                <>
-                    <ReactQueryDevtools buttonPosition="bottom-left" />
-                    <TanStackRouterDevtools position="bottom-right" />
-                </>
-            )}
         </AppShell>
     );
 }
