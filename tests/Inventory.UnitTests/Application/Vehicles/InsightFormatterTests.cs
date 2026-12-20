@@ -97,6 +97,8 @@ public class InsightFormatterTests
 
         Assert.Equal(ActionType.Wholesale, formatted!.Type);
         Assert.Equal("In stock 180 days (twice the 90-day threshold). Retail recovery is unlikely; wholesale to stop the interest.", formatted.Rationale);
+        Assert.StartsWith("Wholesale now to stop $", formatted.Instruction);
+        Assert.EndsWith("/day of interest after 180 days in stock.", formatted.Instruction);
     }
 
     [Fact]
@@ -109,6 +111,7 @@ public class InsightFormatterTests
         var formatted = InsightFormatter.FormatRecommendation(Car(), Dealer, insight);
 
         Assert.Equal("Holding cost 3,000 has already consumed the 3,000 margin. Wholesale to cap the loss.", formatted!.Rationale);
+        Assert.Equal("Wholesale now: $3,000 of interest has used up the margin.", formatted.Instruction);
     }
 
     [Fact]
@@ -126,6 +129,7 @@ public class InsightFormatterTests
         Assert.Equal(2, formatted.TargetDealershipId);
         Assert.Equal("Northside Motors", formatted.TargetDealershipName);
         Assert.Equal("Ford Ranger is slow at this dealership (150 days of supply here) but Northside Motors has 20 days of supply (9 sold in 90 days).", formatted.Rationale);
+        Assert.Equal("Transfer to Northside Motors, where this model sells in 20 days of supply (150 here).", formatted.Instruction);
     }
 
     [Fact]
@@ -140,6 +144,7 @@ public class InsightFormatterTests
         var formatted = InsightFormatter.FormatRecommendation(Car(), Dealer, insight);
 
         Assert.Contains("(no sales here in 90 days)", formatted!.Rationale);
+        Assert.Contains("(no sales here in 90 days)", formatted.Instruction);
     }
 
     [Fact]
@@ -153,5 +158,7 @@ public class InsightFormatterTests
         Assert.Equal(ActionType.PriceReduction, formatted!.Type);
         Assert.Equal(31_650m, formatted.TargetPrice);
         Assert.Equal("Reduce price by 4% to 31,650 to move the unit before more margin is lost.", formatted.Rationale);
+        Assert.Equal("Cut the price 4% to $31,650.", formatted.Instruction);
+        Assert.Equal(formatted.Instruction, InsightFormatter.FormatInstruction(insight));
     }
 }

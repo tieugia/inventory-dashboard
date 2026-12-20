@@ -26,6 +26,7 @@ internal static class VehicleMapper
             vehicle.ListPrice.Amount,
             insight.HoldingCost,
             insight.Priority.Score,
+            InsightFormatter.FormatInstruction(insight),
             record.OpenAction is { } openAction
                 ? new OpenActionResponse(openAction.Id.Value, openAction.Type, openAction.Status, openAction.Version)
                 : null);

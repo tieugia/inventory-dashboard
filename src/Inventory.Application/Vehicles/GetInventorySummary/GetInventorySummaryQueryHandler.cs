@@ -45,8 +45,27 @@ public sealed class GetInventorySummaryQueryHandler(
             vehicleMetrics.Sum(metric => metric.HoldingCost),
             vehicleMetrics.Sum(metric => metric.DailyHoldingCost),
             agingMetrics.Sum(metric => metric.DailyHoldingCost),
-            agingMetrics.Count(metric => !metric.HasOpenAction),
+            agingMetrics.Count(metric => metric.OpenActionStatus is null),
+            agingMetrics.Sum(metric => metric.HoldingCost),
+            agingMetrics.Sum(metric => metric.GrossMargin),
+            BuildPlanCoverage(agingMetrics),
             bucketSummaries);
+    }
+
+    private static List<AgingPlanStageResponse> BuildPlanCoverage(IReadOnlyList<VehicleStockMetric> agingMetrics)
+    {
+        (string Stage, ActionStatus? Status)[] stages =
+        [
+            (AgingPlanStageResponse.NoPlan, null),
+            (AgingPlanStageResponse.Proposed, ActionStatus.Proposed),
+            (AgingPlanStageResponse.Approved, ActionStatus.Approved),
+        ];
+
+        return stages.Select(stage =>
+        {
+            var unitsAtStage = agingMetrics.Where(metric => metric.OpenActionStatus == stage.Status).ToList();
+            return new AgingPlanStageResponse(stage.Stage, unitsAtStage.Count, unitsAtStage.Sum(metric => metric.DailyHoldingCost));
+        }).ToList();
     }
 
     private static VehicleStockMetric BuildStockMetric(VehicleRecord record, Dealership dealership, DateOnly today)
@@ -59,7 +78,8 @@ public sealed class GetInventorySummaryQueryHandler(
             dealership.IsVehicleAging(ageDays),
             Aging.HoldingCost(costAmount, dealership.FloorplanRate, ageDays),
             Aging.DailyHoldingCost(costAmount, dealership.FloorplanRate),
-            record.OpenAction is not null);
+            record.Vehicle.ListPrice.Amount - costAmount,
+            record.OpenAction?.Status);
     }
 
     private sealed record VehicleStockMetric(
@@ -68,5 +88,6 @@ public sealed class GetInventorySummaryQueryHandler(
         bool IsAging,
         decimal HoldingCost,
         decimal DailyHoldingCost,
-        bool HasOpenAction);
+        decimal GrossMargin,
+        ActionStatus? OpenActionStatus);
 }

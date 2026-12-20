@@ -25,6 +25,25 @@ describe('Overview page', () => {
         expect(search?.query.get('sort')).toBe('-priority');
     });
 
+    it('says what to do for each aging vehicle and how much aging cost has no plan', async () => {
+        stubInventoryApi({
+            summary: buildSummary(),
+            vehicles: [buildVehicle({ recommendedAction: 'Cut the price 4% to $26,500.' })],
+        });
+
+        renderApp('/');
+
+        expect(await screen.findByText('Cut the price 4% to $26,500.')).toBeInTheDocument();
+        expect(
+            await screen.findByText('$48 of the $63/day aging cost has no plan yet (7 vehicles).'),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                '12 aging vehicles · $9,800 holding cost to date · $31,500 gross margin at stake',
+            ),
+        ).toBeInTheDocument();
+    });
+
     it('says so when the dealership has no aging stock', async () => {
         stubInventoryApi({ vehicles: [] });
 

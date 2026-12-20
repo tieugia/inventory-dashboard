@@ -5,11 +5,12 @@ import { useActiveDealership } from '@/features/dealerships/api/dealership.queri
 import { useInventorySummaryQuery, useVehiclesQuery } from '@/features/inventory/api/inventory.queries';
 import type { AgeBucket, VehicleSummaryDto } from '@/features/inventory/model/inventory.schemas';
 import { AgeDistributionChart } from '@/features/inventory/ui/age-distribution-chart';
+import { AgingPlanCoverage } from '@/features/inventory/ui/aging-plan-coverage';
 import { KpiStrip } from '@/features/inventory/ui/kpi-strip';
 import { ReviewCard } from '@/features/inventory/ui/review-card';
 import { VehicleDetailSheet } from '@/features/inventory/ui/vehicle-detail-sheet';
 import { VehicleTable } from '@/features/inventory/ui/vehicle-table';
-import { formatDate, formatPercent } from '@/shared/lib/format';
+import { formatCurrency, formatDate, formatPercent } from '@/shared/lib/format';
 import { Button } from '@/shared/ui/button';
 import { ErrorBanner } from '@/shared/ui/error-banner';
 
@@ -127,6 +128,8 @@ function OverviewPage() {
                 />
             </div>
 
+            {summaryQuery.data && <AgingPlanCoverage summary={summaryQuery.data} />}
+
             <section className="space-y-3.5">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                     <div>
@@ -137,6 +140,14 @@ function OverviewPage() {
                             Sorted by urgency. Click any vehicle row to see why it is flagged and propose an
                             action.
                         </p>
+                        {summaryQuery.data && summaryQuery.data.agingUnits > 0 && (
+                            <p className="tabular mt-1 text-sm font-medium text-foreground">
+                                {summaryQuery.data.agingUnits} aging vehicles ·{' '}
+                                {formatCurrency(summaryQuery.data.agingHoldingCostToDate)} holding cost to
+                                date · {formatCurrency(summaryQuery.data.agingGrossMargin)} gross margin at
+                                stake
+                            </p>
+                        )}
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
                         <div className="flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 text-[11px] text-muted-foreground">

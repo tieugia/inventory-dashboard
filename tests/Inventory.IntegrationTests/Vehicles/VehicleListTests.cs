@@ -142,6 +142,11 @@ public class VehicleListTests : IntegrationTestBase
         Assert.Equal([2, 1, 1, 3], summary.Buckets.Select(bucket => bucket.Units));
         Assert.Equal(Aging.HoldingCost(30_000m, TestData.Rate, 30), summary.Buckets[0].HoldingCost);
         Assert.Equal(summary.Buckets.Sum(bucket => bucket.HoldingCost), summary.HoldingCostToDate);
+        Assert.Equal(summary.Buckets[3].HoldingCost, summary.AgingHoldingCostToDate);
+        Assert.Equal(["no_plan", "proposed", "approved"], summary.AgingPlanCoverage.Select(stage => stage.Stage));
+        Assert.Equal(summary.AgingUnits, summary.AgingPlanCoverage.Sum(stage => stage.Units));
+        Assert.Equal(summary.AgingUnitsWithoutAction, summary.AgingPlanCoverage[0].Units);
+        Assert.Equal(summary.AgingDailyHoldingCost, summary.AgingPlanCoverage.Sum(stage => stage.DailyHoldingCost));
     }
 
     [Fact]
@@ -155,5 +160,7 @@ public class VehicleListTests : IntegrationTestBase
         Assert.Contains(detail.PriorityReasons, reason => reason.Code == "slow_model");
         Assert.Equal(ActionType.Transfer, detail.Recommendation!.Type);
         Assert.Equal(Data.OtherDealerId, detail.Recommendation.TargetDealershipId);
+        Assert.StartsWith("Transfer to ", detail.Recommendation.Instruction);
+        Assert.Equal(detail.Recommendation.Instruction, detail.Vehicle.RecommendedAction);
     }
 }

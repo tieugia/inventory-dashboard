@@ -32,6 +32,13 @@ export function buildSummary(overrides: Partial<InventorySummaryDto> = {}): Inve
         dailyHoldingCost: 210.41,
         agingDailyHoldingCost: 63.12,
         agingUnitsWithoutAction: 7,
+        agingHoldingCostToDate: 9800,
+        agingGrossMargin: 31500,
+        agingPlanCoverage: [
+            { stage: 'no_plan', units: 7, dailyHoldingCost: 48 },
+            { stage: 'proposed', units: 1, dailyHoldingCost: 9 },
+            { stage: 'approved', units: 1, dailyHoldingCost: 13 },
+        ],
         buckets: [
             { bucket: '0-30', units: 10, stockValueAtCost: 240000, holdingCost: 800 },
             { bucket: '31-60', units: 10, stockValueAtCost: 240000, holdingCost: 2400 },
@@ -68,6 +75,7 @@ export function buildVehicle(overrides: Partial<VehicleSummaryDto> = {}): Vehicl
         listPrice: 27500,
         holdingCost: 630,
         priorityScore: 72,
+        recommendedAction: 'Cut the price 4% to $26,500.',
         openAction: null,
         ...overrides,
     };
@@ -83,6 +91,7 @@ export function buildVehicleDetail(vehicle: VehicleSummaryDto = buildVehicle()):
         priorityReasons: [{ code: 'age', points: 30, message: '30 days past the aging threshold.' }],
         recommendation: {
             type: 'price_reduction',
+            instruction: 'Cut the price 4% to $26,500.',
             rationale: 'Slow model at this dealership; a price cut is the fastest exit.',
             targetPrice: 26500,
             targetDealershipId: null,

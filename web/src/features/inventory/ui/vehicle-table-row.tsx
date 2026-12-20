@@ -136,9 +136,16 @@ export function VehicleTableRow({ vehicle, onSelect }: VehicleTableRowProps) {
                 ) : vehicle.status === 'sold' ? (
                     <span className="text-xs text-muted-foreground">Closed</span>
                 ) : vehicle.isAging ? (
-                    <Badge variant="warning" className="border-dashed">
-                        Needs action
-                    </Badge>
+                    <div className="flex max-w-[240px] flex-col items-start gap-1">
+                        <Badge variant="warning" className="border-dashed">
+                            Needs action
+                        </Badge>
+                        {vehicle.recommendedAction && (
+                            <span className="text-xs leading-snug text-foreground">
+                                {vehicle.recommendedAction}
+                            </span>
+                        )}
+                    </div>
                 ) : (
                     <span className="text-xs text-muted-foreground">On track</span>
                 )}

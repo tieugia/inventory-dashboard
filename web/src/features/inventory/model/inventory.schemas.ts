@@ -38,6 +38,13 @@ export const AgeBucketSummarySchema = z.object({
 });
 export type AgeBucketSummaryDto = z.infer<typeof AgeBucketSummarySchema>;
 
+export const AgingPlanStageSchema = z.object({
+    stage: z.enum(['no_plan', 'proposed', 'approved']),
+    units: z.number().int(),
+    dailyHoldingCost: z.number(),
+});
+export type AgingPlanStageDto = z.infer<typeof AgingPlanStageSchema>;
+
 export const InventorySummarySchema = z.object({
     dealershipId: z.number().int(),
     asOf: z.string(),
@@ -50,6 +57,9 @@ export const InventorySummarySchema = z.object({
     dailyHoldingCost: z.number(),
     agingDailyHoldingCost: z.number(),
     agingUnitsWithoutAction: z.number().int(),
+    agingHoldingCostToDate: z.number(),
+    agingGrossMargin: z.number(),
+    agingPlanCoverage: z.array(AgingPlanStageSchema),
     buckets: z.array(AgeBucketSummarySchema),
 });
 export type InventorySummaryDto = z.infer<typeof InventorySummarySchema>;
@@ -80,6 +90,7 @@ export const VehicleSummarySchema = z.object({
     listPrice: z.number(),
     holdingCost: z.number(),
     priorityScore: z.number().int(),
+    recommendedAction: z.string().nullable(),
     openAction: OpenActionSchema.nullable(),
 });
 export type VehicleSummaryDto = z.infer<typeof VehicleSummarySchema>;
@@ -93,6 +104,7 @@ export type PriorityReasonDto = z.infer<typeof PriorityReasonSchema>;
 
 export const RecommendationSchema = z.object({
     type: ActionTypeSchema,
+    instruction: z.string(),
     rationale: z.string(),
     targetPrice: z.number().nullable(),
     targetDealershipId: z.number().int().nullable(),

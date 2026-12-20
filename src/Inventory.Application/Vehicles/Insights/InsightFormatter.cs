@@ -38,11 +38,38 @@ public static class InsightFormatter
 
         return new RecommendationResponse(
             recommendation.Type,
+            FormatInstruction(insight)!,
             rationale,
             recommendation.TargetPrice,
             recommendation.TargetDealershipId,
             transfer?.DealershipName);
     }
+
+    public static string? FormatInstruction(VehicleInsight insight)
+    {
+        if (insight.Recommendation is not { } recommendation) return null;
+
+        return recommendation.Reason switch
+        {
+            RecommendationReason.PastDoubleThreshold =>
+                $"Wholesale now to stop ${MoneyFormat.Cents(insight.DailyHoldingCost)}/day of interest after {insight.AgeDays} days in stock.",
+            RecommendationReason.MarginExhausted =>
+                $"Wholesale now: ${MoneyFormat.Whole(insight.HoldingCost)} of interest has used up the margin.",
+            RecommendationReason.FasterElsewhere =>
+                $"Transfer to {insight.TransferOption!.DealershipName}, where this model sells in {FormatDays(insight.TransferOption.DaysSupply!.Value)} days of supply ({FormatLocalSupply(insight)}).",
+            RecommendationReason.PriceReduction =>
+                $"Cut the price {FormatPercent(recommendation.ReductionPercentage!.Value)}% to ${MoneyFormat.Whole(recommendation.TargetPrice!.Value)}.",
+            _ => throw new ArgumentOutOfRangeException(nameof(insight), recommendation.Reason, "Unknown recommendation reason."),
+        };
+    }
+
+    private static string FormatLocalSupply(VehicleInsight insight) => insight.ModelDaysSupply is null
+        ? "no sales here in 90 days"
+        : $"{FormatDays(insight.ModelDaysSupply.Value)} here";
+
+    private static string FormatDays(decimal days) => days.ToString("0.#", InvariantCulture);
+
+    private static string FormatPercent(decimal fraction) => Math.Round(fraction * 100).ToString("0", InvariantCulture);
 
     private static string FormatReasonCode(PriorityReasonKind kind) => kind switch
     {

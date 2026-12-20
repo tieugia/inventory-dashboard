@@ -12,4 +12,7 @@ public sealed record InventorySummaryResponse(
     decimal DailyHoldingCost,
     decimal AgingDailyHoldingCost,
     int AgingUnitsWithoutAction,
+    decimal AgingHoldingCostToDate,
+    decimal AgingGrossMargin,
+    IReadOnlyList<AgingPlanStageResponse> AgingPlanCoverage,
     IReadOnlyList<AgeBucketSummaryResponse> Buckets);
