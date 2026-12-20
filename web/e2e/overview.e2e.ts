@@ -1,18 +1,20 @@
 import { expect, test } from '@playwright/test';
 
-test('overview shows the dealership summary and links to the aging stock', async ({ page }) => {
+test('overview answers the three stock questions and leads to the vehicles behind them', async ({ page }) => {
     await page.goto('/');
 
     await expect(page.getByRole('heading', { name: 'Inventory overview' })).toBeVisible();
     await expect(page.getByText('Aging after 90d')).toBeVisible();
+    await expect(page.getByRole('heading', { name: /How old is the stock\?/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Is the aging stock being acted on\?/ })).toBeVisible();
 
-    // The priority table lists real aging vehicles from the seeded database.
-    const rows = page.locator('tbody tr');
-    await expect(rows.first()).toBeVisible();
-    await expect(rows.first().getByText('Aging', { exact: true })).toBeVisible();
-
-    await page.getByRole('link', { name: 'View all aging' }).click();
-
-    await expect(page).toHaveURL(/\/inventory\?.*aging=true/);
+    // The aging band opens the inventory filtered to those vehicles.
+    await page.getByRole('button', { name: /Over 90 days/ }).click();
+    await expect(page).toHaveURL(/\/inventory\?.*ageBucket=90/);
     await expect(page.getByRole('heading', { name: 'Vehicle inventory' })).toBeVisible();
+
+    // The aging cost block leads to the work list.
+    await page.goto('/');
+    await page.getByRole('link', { name: /Review these vehicles|Open the action queue/ }).click();
+    await expect(page.getByRole('heading', { name: 'Action Queue' })).toBeVisible();
 });

@@ -5,7 +5,7 @@ import { ACTION_TYPE_META, ALLOWED_TRANSITIONS } from '@/features/actions/model/
 import { ActionStatusBadge } from '@/features/actions/ui/action-status-badge';
 import { ActionTransitionControls } from '@/features/actions/ui/action-transition-controls';
 import { useActiveDealership } from '@/features/dealerships/api/dealership.queries';
-import { useActionQueueQuery } from '@/features/inventory/api/inventory.queries';
+import { useActionQueueQuery, useInventorySummaryQuery } from '@/features/inventory/api/inventory.queries';
 import { PriorityBadge } from '@/features/inventory/ui/priority-badge';
 import { cn } from '@/shared/lib/cn';
 import { formatCurrency, formatDays } from '@/shared/lib/format';
@@ -33,6 +33,7 @@ function ActionsQueuePage() {
 
     const { activeDealership, isLoading: dealersLoading } = useActiveDealership();
     const queue = useActionQueueQuery(activeDealership?.id ?? null);
+    const summary = useInventorySummaryQuery(activeDealership?.id ?? null).data;
     const filteredItems = queue.data?.[activeTab] ?? [];
 
     const selectTab = (nextTab: QueueTab) => {
@@ -99,6 +100,19 @@ function ActionsQueuePage() {
                                 : 'Every aging vehicle moves through three steps: propose an action, approve it, then mark it done.'}
                     </p>
                 </div>
+                {summary && summary.agingUnits > 0 && (
+                    <p className="tabular text-sm text-muted-foreground">
+                        At stake:{' '}
+                        <strong className="text-foreground">
+                            {formatCurrency(summary.agingHoldingCostToDate)}
+                        </strong>{' '}
+                        holding cost to date ·{' '}
+                        <strong className="text-foreground">
+                            {formatCurrency(summary.agingGrossMargin)}
+                        </strong>{' '}
+                        gross margin
+                    </p>
+                )}
             </div>
 
             {/* One switcher: the three workflow stages, plus "All" */}
@@ -248,6 +262,12 @@ function ActionsQueuePage() {
                                                 </strong>
                                             </span>
                                         </div>
+                                        {!openAction && vehicle.recommendedAction && (
+                                            <p className="text-sm text-foreground">
+                                                <span className="font-semibold text-primary">Do this:</span>{' '}
+                                                {vehicle.recommendedAction}
+                                            </p>
+                                        )}
                                     </div>
                                 </div>
 

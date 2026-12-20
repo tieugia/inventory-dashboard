@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { buildVehicle } from '@/test/fixtures';
+import { buildSummary, buildVehicle } from '@/test/fixtures';
 import { renderApp } from '@/test/render-app';
 import { stubInventoryApi } from '@/test/stub-api';
 
@@ -31,6 +31,20 @@ describe('Action Queue page', () => {
         expect(within(tabs).getByRole('tab', { name: /needs action\s*2/i })).toBeInTheDocument();
         expect(within(tabs).getByRole('tab', { name: /proposed\s*1/i })).toBeInTheDocument();
         expect(within(tabs).getByRole('tab', { name: /approved\s*1/i })).toBeInTheDocument();
+    });
+
+    it('says what to do for a vehicle that has no action yet, and what is at stake', async () => {
+        stubInventoryApi({
+            summary: buildSummary(),
+            vehicles: [{ ...unworked, recommendedAction: 'Cut the price 4% to $26,500.' }, proposed],
+        });
+
+        renderApp('/actions');
+
+        expect(await screen.findByText('Cut the price 4% to $26,500.')).toBeInTheDocument();
+        expect(screen.getAllByText('Do this:')).toHaveLength(1);
+        expect(await screen.findByText('$9,800')).toBeInTheDocument();
+        expect(screen.getByText('$31,500')).toBeInTheDocument();
     });
 
     it('shows only the vehicles of the stage named in the URL', async () => {

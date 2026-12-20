@@ -4,7 +4,6 @@ import type { AgeBucket, AgeBucketSummaryDto } from '@/features/inventory/model/
 import { cn } from '@/shared/lib/cn';
 import { formatCurrency, formatNumber } from '@/shared/lib/format';
 import { Badge } from '@/shared/ui/badge';
-import { HelpTip } from '@/shared/ui/help-tip';
 import { Skeleton } from '@/shared/ui/skeleton';
 
 interface AgeDistributionChartProps {
@@ -59,10 +58,6 @@ export function AgeDistributionChart({ buckets, isLoading, onSelectBucket }: Age
                         <h2 className="text-lg font-semibold tracking-tight text-foreground">
                             Time in stock
                         </h2>
-                        <HelpTip
-                            label="About time in stock"
-                            text="Shows how long in-stock vehicles have been on the lot. Click any row to filter Inventory to that age group."
-                        />
                     </div>
                     <p className="mt-0.5 text-xs text-muted-foreground">
                         Click any age band to inspect those vehicles.
@@ -164,12 +159,7 @@ export function AgeDistributionChart({ buckets, isLoading, onSelectBucket }: Age
                 })}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3 text-xs text-muted-foreground">
-                <span>
-                    {metric === 'units'
-                        ? `${formatNumber(total)} total vehicles in stock`
-                        : `${formatCurrency(total)} total floorplan interest since arrival`}
-                </span>
+            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border/70 pt-3 text-xs text-muted-foreground">
                 <span className="flex items-center gap-1.5 text-[11px]">
                     <span className="size-2 rounded-full bg-[#e14965]" aria-hidden />
                     Over 90 days requires action
