@@ -1,0 +1,160 @@
+
+namespace Inventory.UnitTests.Domain.Prioritization;
+
+public class PriorityScorerTests
+{
+    private static VehicleFacts Facts(
+        int age = 120, int threshold = 90, decimal cost = 30_000m, decimal list = 33_000m,
+        decimal? holding = null, decimal? supply = 60m, ActionStatus? open = null) =>
+        new(age, threshold, cost, list,
+            holding ?? Aging.HoldingCost(cost, 0.10m, age), supply, open);
+
+    [Fact]
+    public void Score_is_the_sum_of_the_reasons_and_reasons_are_sorted_by_weight()
+    {
+        var r = PriorityScorer.Score(Facts());
+
+        Assert.Equal(r.Reasons.Sum(x => x.Points), r.Score);
+        Assert.Equal(r.Reasons.OrderByDescending(x => x.Points).Select(x => x.Kind), r.Reasons.Select(x => x.Kind));
+    }
+
+    [Fact]
+    public void Age_points_grow_past_the_threshold_and_cap_at_twice_the_threshold()
+    {
+        int AgePoints(int age) => PriorityScorer.Score(Facts(age: age)).Reasons.FirstOrDefault(x => x.Kind == PriorityReasonKind.Age)?.Points ?? 0;
+
+        Assert.Equal(0, AgePoints(90));
+        Assert.True(AgePoints(100) < AgePoints(150));
+        Assert.Equal(PriorityScorer.AgeWeight, AgePoints(180));
+        Assert.Equal(PriorityScorer.AgeWeight, AgePoints(400));
+    }
+
+    [Fact]
+    public void Margin_points_measure_how_much_of_the_margin_interest_has_eaten()
+    {
+        // margin 3,000; holding 1,500 = 50% -> 15 of 30 points
+        var r = PriorityScorer.Score(Facts(holding: 1_500m));
+        var margin = Assert.Single(r.Reasons, x => x.Kind == PriorityReasonKind.Margin);
+        Assert.Equal(15, margin.Points);
+    }
+
+    [Fact]
+    public void Selling_at_or_below_cost_takes_the_full_margin_weight()
+    {
+        var r = PriorityScorer.Score(Facts(cost: 30_000m, list: 29_500m));
+        Assert.Equal(PriorityScorer.MarginWeight, r.Reasons.Single(x => x.Kind == PriorityReasonKind.Margin).Points);
+    }
+
+    [Fact]
+    public void A_model_with_no_recent_sales_takes_the_full_supply_weight()
+    {
+        var r = PriorityScorer.Score(Facts(supply: null));
+        var reason = r.Reasons.Single(x => x.Kind == PriorityReasonKind.SlowModel);
+        Assert.Equal(PriorityScorer.SupplyWeight, reason.Points);
+    }
+
+    [Fact]
+    public void An_open_action_removes_the_no_action_points()
+    {
+        var without = PriorityScorer.Score(Facts());
+        var with = PriorityScorer.Score(Facts(open: ActionStatus.Approved));
+
+        Assert.Contains(without.Reasons, x => x.Kind == PriorityReasonKind.NoAction);
+        Assert.DoesNotContain(with.Reasons, x => x.Kind == PriorityReasonKind.NoAction);
+        Assert.Equal(without.Score - PriorityScorer.NoActionWeight, with.Score);
+    }
+
+    [Fact]
+    public void Older_slower_unactioned_car_outranks_a_fresher_one()
+    {
+        var urgent = PriorityScorer.Score(Facts(age: 200, supply: null));
+        var calm = PriorityScorer.Score(Facts(age: 95, supply: 20m, open: ActionStatus.Proposed));
+        Assert.True(urgent.Score > calm.Score);
+        Assert.InRange(urgent.Score, 0, 100);
+    }
+}
+
+public class ActionRecommenderTests
+{
+    private static VehicleFacts Facts(
+        int age = 110, int threshold = 90, decimal cost = 30_000m, decimal list = 33_000m,
+        decimal holding = 800m, decimal? supply = 45m) =>
+        new(age, threshold, cost, list, holding, supply, null);
+
+    private static readonly TransferCandidate FastStore = new(2, 20m);
+
+    [Fact]
+    public void No_recommendation_for_stock_that_is_not_aging() =>
+        Assert.Null(ActionRecommender.Recommend(Facts(age: 90), FastStore));
+
+    [Fact]
+    public void Wholesale_at_twice_the_threshold()
+    {
+        var r = ActionRecommender.Recommend(Facts(age: 180), FastStore);
+        Assert.Equal(ActionType.Wholesale, r!.Type);
+        Assert.Equal(RecommendationReason.PastDoubleThreshold, r.Reason);
+    }
+
+    [Fact]
+    public void Wholesale_when_interest_has_eaten_the_whole_margin()
+    {
+        var r = ActionRecommender.Recommend(Facts(holding: 3_000m), FastStore);
+        Assert.Equal(ActionType.Wholesale, r!.Type);
+        Assert.Equal(RecommendationReason.MarginExhausted, r.Reason);
+    }
+
+    [Fact]
+    public void Transfer_when_slow_here_and_another_dealership_sells_twice_as_fast()
+    {
+        var r = ActionRecommender.Recommend(Facts(supply: 150m), FastStore);
+
+        Assert.Equal(ActionType.Transfer, r!.Type);
+        Assert.Equal(RecommendationReason.FasterElsewhere, r.Reason);
+        Assert.Equal(2, r.TargetDealershipId);
+    }
+
+    [Fact]
+    public void Transfer_when_the_model_has_not_sold_here_at_all()
+    {
+        var r = ActionRecommender.Recommend(Facts(supply: null), FastStore);
+        Assert.Equal(ActionType.Transfer, r!.Type);
+        Assert.Equal(RecommendationReason.FasterElsewhere, r.Reason);
+    }
+
+    [Fact]
+    public void Price_reduction_when_no_other_dealership_is_clearly_faster()
+    {
+        var notMuchFaster = FastStore with { DaysSupply = 100m };
+        Assert.Equal(ActionType.PriceReduction, ActionRecommender.Recommend(Facts(supply: 150m), notMuchFaster)!.Type);
+        Assert.Equal(ActionType.PriceReduction, ActionRecommender.Recommend(Facts(supply: 150m), null)!.Type);
+    }
+
+    [Fact]
+    public void Price_reduction_when_the_model_sells_fine_here()
+    {
+        var r = ActionRecommender.Recommend(Facts(supply: 45m), FastStore);
+        Assert.Equal(ActionType.PriceReduction, r!.Type);
+        Assert.Equal(RecommendationReason.PriceReduction, r.Reason);
+        Assert.Equal(0.04m, r.ReductionPercentage);
+        Assert.NotNull(r.TargetPrice);
+    }
+
+    [Theory]
+    [InlineData(91, 3)]
+    [InlineData(104, 3)]
+    [InlineData(105, 4)]  // one full 15-day step past 90
+    [InlineData(150, 7)]
+    [InlineData(400, 10)] // capped
+    public void Suggested_reduction_steps_up_every_15_days_and_caps_at_10_percent(int age, int expectedPercent) =>
+        Assert.Equal(expectedPercent / 100m, ActionRecommender.SuggestedReduction(age, 90));
+
+    [Fact]
+    public void Target_price_is_rounded_down_and_never_below_cost()
+    {
+        var r = ActionRecommender.Recommend(Facts(age: 100, cost: 30_000m, list: 33_333m, holding: 500m), null);
+        Assert.Equal(32_300m, r!.TargetPrice); // 33,333 x 0.97 = 32,333 -> 32,300
+
+        var thin = ActionRecommender.Recommend(Facts(age: 170, cost: 30_000m, list: 31_000m, holding: 900m), null);
+        Assert.Equal(30_000m, thin!.TargetPrice); // 8% off (28,520) would be below cost
+    }
+}

@@ -1,0 +1,95 @@
+using System.Globalization;
+
+namespace Inventory.Application.Vehicles.Insights;
+
+public static class InsightFormatter
+{
+    private static readonly CultureInfo InvariantCulture = CultureInfo.InvariantCulture;
+
+    public static IReadOnlyList<PriorityReasonResponse> FormatPriorityReasons(
+        Vehicle vehicle, Dealership dealership, VehicleInsight insight) =>
+        insight.Priority.Reasons
+            .Select(reason => new PriorityReasonResponse(
+                FormatReasonCode(reason.Kind),
+                reason.Points,
+                FormatPriorityMessage(reason.Kind, vehicle, dealership, insight)))
+            .ToList();
+
+    public static RecommendationResponse? FormatRecommendation(
+        Vehicle vehicle, Dealership dealership, VehicleInsight insight)
+    {
+        if (insight.Recommendation is not { } recommendation) return null;
+
+        var transfer = recommendation.Reason == RecommendationReason.FasterElsewhere
+            ? insight.TransferOption
+            : null;
+
+        var rationale = recommendation.Reason switch
+        {
+            RecommendationReason.PastDoubleThreshold =>
+                $"In stock {insight.AgeDays} days (twice the {dealership.AgingThresholdDays}-day threshold). Retail recovery is unlikely; wholesale to stop the interest.",
+            RecommendationReason.MarginExhausted =>
+                $"Holding cost {MoneyFormat.Whole(insight.HoldingCost)} has already consumed the {MoneyFormat.Whole(Math.Max(0, vehicle.ListPrice.Amount - vehicle.CostPrice.Amount))} margin. Wholesale to cap the loss.",
+            RecommendationReason.FasterElsewhere => FormatTransferRationale(vehicle, insight, transfer!),
+            RecommendationReason.PriceReduction =>
+                $"Reduce price by {Math.Round(recommendation.ReductionPercentage!.Value * 100).ToString("0", InvariantCulture)}% to {MoneyFormat.Whole(recommendation.TargetPrice!.Value)} to move the unit before more margin is lost.",
+            _ => throw new ArgumentOutOfRangeException(nameof(insight), recommendation.Reason, "Unknown recommendation reason."),
+        };
+
+        return new RecommendationResponse(
+            recommendation.Type,
+            rationale,
+            recommendation.TargetPrice,
+            recommendation.TargetDealershipId,
+            transfer?.DealershipName);
+    }
+
+    private static string FormatReasonCode(PriorityReasonKind kind) => kind switch
+    {
+        PriorityReasonKind.Age => "age",
+        PriorityReasonKind.Margin => "margin",
+        PriorityReasonKind.SlowModel => "slow_model",
+        PriorityReasonKind.NoAction => "no_action",
+        _ => throw new ArgumentOutOfRangeException(nameof(kind)),
+    };
+
+    private static string FormatPriorityMessage(
+        PriorityReasonKind kind, Vehicle vehicle, Dealership dealership, VehicleInsight insight)
+    {
+        switch (kind)
+        {
+            case PriorityReasonKind.Age:
+                var daysOverThreshold = insight.AgeDays - dealership.AgingThresholdDays;
+                return $"In stock {insight.AgeDays} days, {daysOverThreshold} past the {dealership.AgingThresholdDays}-day threshold.";
+
+            case PriorityReasonKind.Margin:
+                var grossMargin = vehicle.ListPrice.Amount - vehicle.CostPrice.Amount;
+                if (grossMargin <= 0)
+                {
+                    var dailyLoss = insight.HoldingCost / Math.Max(1, insight.AgeDays);
+                    return $"List price {MoneyFormat.Whole(vehicle.ListPrice.Amount)} is at or below cost {MoneyFormat.Whole(vehicle.CostPrice.Amount)}; every day adds {MoneyFormat.Whole(dailyLoss)} of pure loss.";
+                }
+                var marginUsedPct = Math.Round(insight.HoldingCost / grossMargin * 100).ToString("0", InvariantCulture);
+                return $"Floorplan interest of {MoneyFormat.Whole(insight.HoldingCost)} has used {marginUsedPct}% of the {MoneyFormat.Whole(grossMargin)} gross margin.";
+
+            case PriorityReasonKind.SlowModel:
+                return insight.ModelDaysSupply is null
+                    ? $"No {vehicle.Make} {vehicle.Model} sold at this dealership in the last 90 days."
+                    : $"{insight.ModelDaysSupply.Value.ToString("0.#", InvariantCulture)} days of supply for {vehicle.Make} {vehicle.Model} ({insight.ModelSoldLast90Days} sold in 90 days).";
+
+            case PriorityReasonKind.NoAction:
+                return "No action is open for this vehicle yet.";
+
+            default:
+                throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown priority reason kind.");
+        }
+    }
+
+    private static string FormatTransferRationale(Vehicle vehicle, VehicleInsight insight, TransferOption transfer)
+    {
+        var localSupplyDescription = insight.ModelDaysSupply is null
+            ? "no sales here in 90 days"
+            : $"{insight.ModelDaysSupply.Value.ToString("0.#", InvariantCulture)} days of supply here";
+        return $"{vehicle.Make} {vehicle.Model} is slow at this dealership ({localSupplyDescription}) but {transfer.DealershipName} has {transfer.DaysSupply!.Value.ToString("0.#", InvariantCulture)} days of supply ({transfer.SoldLast90Days} sold in 90 days).";
+    }
+}

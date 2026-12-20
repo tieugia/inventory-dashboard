@@ -1,0 +1,76 @@
+namespace Inventory.Domain.Vehicles;
+
+public static class Aging
+{
+    public const int DefaultThresholdDays = 90;
+
+    public static DateOnly LocalToday(TimeProvider clock, string timeZoneId)
+    {
+        var timeZone = TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
+        var localTime = TimeZoneInfo.ConvertTime(clock.GetUtcNow(), timeZone);
+        return DateOnly.FromDateTime(localTime.DateTime);
+    }
+
+    public static int AgeDays(DateOnly stockedOn, DateOnly today) =>
+        Math.Max(0, today.DayNumber - stockedOn.DayNumber);
+
+    public static bool IsAging(int ageDays, int thresholdDays) => ageDays > thresholdDays;
+
+    public static AgeBucket BucketOf(int ageDays) => ageDays switch
+    {
+        <= 30 => AgeBucket.Days0To30,
+        <= 60 => AgeBucket.Days31To60,
+        <= 90 => AgeBucket.Days61To90,
+        _ => AgeBucket.Over90,
+    };
+
+    public static string BucketLabel(AgeBucket bucket) => bucket switch
+    {
+        AgeBucket.Days0To30 => "0-30",
+        AgeBucket.Days31To60 => "31-60",
+        AgeBucket.Days61To90 => "61-90",
+        _ => "90+",
+    };
+
+    public static bool TryParseBucket(string? label, out AgeBucket bucket)
+    {
+        switch (label?.Trim())
+        {
+            case "0-30":
+                bucket = AgeBucket.Days0To30;
+                return true;
+            case "31-60":
+                bucket = AgeBucket.Days31To60;
+                return true;
+            case "61-90":
+                bucket = AgeBucket.Days61To90;
+                return true;
+            case "90+":
+                bucket = AgeBucket.Over90;
+                return true;
+            default:
+                bucket = default;
+                return false;
+        }
+    }
+
+    public static AgeRange RangeOf(AgeBucket bucket) => bucket switch
+    {
+        AgeBucket.Days0To30 => new AgeRange(0, 30),
+        AgeBucket.Days31To60 => new AgeRange(31, 60),
+        AgeBucket.Days61To90 => new AgeRange(61, 90),
+        _ => new AgeRange(91, null),
+    };
+
+    public static decimal HoldingCost(decimal costPrice, decimal annualRate, int ageDays) =>
+        Math.Round(costPrice * annualRate / 365m * ageDays, 2, MidpointRounding.AwayFromZero);
+
+    public static decimal DailyHoldingCost(decimal costPrice, decimal annualRate) =>
+        Math.Round(costPrice * annualRate / 365m, 2, MidpointRounding.AwayFromZero);
+
+    public static decimal? DaysSupply(int unitsInStock, int unitsSoldInWindow, int windowDays = 90)
+    {
+        if (unitsSoldInWindow <= 0) return null;
+        return Math.Round(unitsInStock / (unitsSoldInWindow / (decimal)windowDays), 1);
+    }
+}

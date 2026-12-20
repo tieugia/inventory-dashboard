@@ -1,0 +1,67 @@
+### Aging Inventory API: demo requests (VS Code REST Client or Visual Studio / Rider)
+@host = http://localhost:5201
+@api = {{host}}/api/v1
+@user = lan.nguyen
+
+### Dealerships with threshold, floorplan rate and local date
+GET {{api}}/dealerships
+
+### Stock by age bucket with accrued floorplan interest
+GET {{api}}/dealerships/1/inventory-summary
+
+### Aging stock, most urgent first
+GET {{api}}/dealerships/1/vehicles?aging=true&sort=-priority&pageSize=10
+
+### Filters: make/model (case-insensitive), age range, bucket, paging
+GET {{api}}/dealerships/1/vehicles?make=toyota&minAge=30&maxAge=120&sort=-age&page=1&pageSize=5
+
+### Same filter by bucket ("90+" must be URL-encoded)
+GET {{api}}/dealerships/1/vehicles?ageBucket=90%2B
+
+### Validation errors come back together as one problem document
+GET {{api}}/dealerships/1/vehicles?pageSize=500&sort=colour
+
+### Vehicle detail: why it ranks where it does and what to do next
+# @name vehicle
+GET {{api}}/vehicles/82
+
+### Propose an action (only for aging stock; 422 otherwise, 409 if one is open)
+# @name created
+POST {{api}}/vehicles/82/actions
+Content-Type: application/json
+X-User: {{user}}
+
+{ "type": "price_reduction", "targetPrice": 26990, "note": "Match the market before month end" }
+
+### Approve it: If-Match must carry the current ETag
+PATCH {{api}}/actions/{{created.response.body.id}}
+Content-Type: application/json
+X-User: minh.tran
+If-Match: "1"
+
+{ "status": "approved", "note": "Approved" }
+
+### Same ETag again: 412, someone already changed it
+PATCH {{api}}/actions/{{created.response.body.id}}
+Content-Type: application/json
+X-User: an.pham
+If-Match: "1"
+
+{ "status": "cancelled" }
+
+### Mark done: the vehicle's list price becomes the target price
+PATCH {{api}}/actions/{{created.response.body.id}}
+Content-Type: application/json
+X-User: minh.tran
+If-Match: "2"
+
+{ "status": "done" }
+
+### Audit trail
+GET {{api}}/actions/{{created.response.body.id}}/events
+
+### Operations
+GET {{host}}/health
+
+###
+GET {{host}}/metrics

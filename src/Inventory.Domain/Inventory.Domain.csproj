@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Inventory.SharedKernel\Inventory.SharedKernel.csproj" />
+  </ItemGroup>
+
+</Project>

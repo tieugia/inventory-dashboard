@@ -1,0 +1,7 @@
+dist
+coverage
+node_modules
+src/routeTree.gen.ts
+package-lock.json
+test-results
+playwright-report

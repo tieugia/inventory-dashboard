@@ -1,0 +1,335 @@
+import { useState } from 'react';
+import { createFileRoute } from '@tanstack/react-router';
+import {
+    AlertCircle,
+    ArrowRight,
+    CheckCircle2,
+    ChevronRight,
+    ClipboardCheck,
+    ClipboardList,
+    Clock,
+    Sparkles,
+} from 'lucide-react';
+import { ACTION_TYPE_META, ALLOWED_TRANSITIONS } from '@/features/actions/model/action.constants';
+import { ActionStatusBadge } from '@/features/actions/ui/action-status-badge';
+import { ActionTransitionControls } from '@/features/actions/ui/action-transition-controls';
+import { useActiveDealership } from '@/features/dealerships/api/dealership.queries';
+import { useActionQueueQuery } from '@/features/inventory/api/inventory.queries';
+import { PriorityBadge } from '@/features/inventory/ui/priority-badge';
+import { cn } from '@/shared/lib/cn';
+import { formatCurrency, formatDays } from '@/shared/lib/format';
+import { Badge } from '@/shared/ui/badge';
+import { Button } from '@/shared/ui/button';
+import { EmptyState } from '@/shared/ui/empty-state';
+import { ErrorBanner } from '@/shared/ui/error-banner';
+import { Skeleton } from '@/shared/ui/skeleton';
+import { Tabs, TabsList, TabsTrigger } from '@/shared/ui/tabs';
+import { VehicleDetailSheet } from '@/features/inventory/ui/vehicle-detail-sheet';
+
+export const Route = createFileRoute('/actions')({
+    validateSearch: (search: Record<string, unknown>): { tab?: QueueTab } => {
+        const tab = search.tab;
+        return tab === 'needs_action' || tab === 'proposed' || tab === 'approved' ? { tab } : {};
+    },
+    component: ActionsQueuePage,
+});
+
+type QueueTab = 'all' | 'needs_action' | 'proposed' | 'approved';
+
+function ActionsQueuePage() {
+    const { tab: activeTab = 'all' } = Route.useSearch();
+    const navigate = Route.useNavigate();
+    const [selectedVehicleId, setSelectedVehicleId] = useState<number | null>(null);
+
+    const { activeDealership, isLoading: dealersLoading } = useActiveDealership();
+    const queue = useActionQueueQuery(activeDealership?.id ?? null);
+    const filteredItems = queue.data?.[activeTab] ?? [];
+
+    const selectTab = (nextTab: QueueTab) => {
+        void navigate({ search: nextTab === 'all' ? {} : { tab: nextTab }, replace: true });
+    };
+
+    const stages = [
+        {
+            key: 'needs_action' as const,
+            step: 'Step 1',
+            title: 'Needs action',
+            hint: 'Pick a car and propose a next step',
+            count: queue.data?.needs_action.length ?? 0,
+            icon: AlertCircle,
+            activeBorder: 'border-critical-border bg-critical-soft/45 ring-1 ring-critical/30',
+            iconColor: 'bg-critical-soft text-critical',
+        },
+        {
+            key: 'proposed' as const,
+            step: 'Step 2',
+            title: 'Proposed',
+            hint: 'Review proposal, then approve or cancel',
+            count: queue.data?.proposed.length ?? 0,
+            icon: Clock,
+            activeBorder: 'border-warning-border bg-warning-soft/50 ring-1 ring-warning/30',
+            iconColor: 'bg-warning-soft text-warning',
+        },
+        {
+            key: 'approved' as const,
+            step: 'Step 3',
+            title: 'Approved',
+            hint: 'Complete the work and mark it done',
+            count: queue.data?.approved.length ?? 0,
+            icon: ClipboardCheck,
+            activeBorder: 'border-info-border bg-info-soft/50 ring-1 ring-info/30',
+            iconColor: 'bg-info-soft text-info',
+        },
+    ];
+
+    return (
+        <div className="space-y-6">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                    <h1 className="text-[28px] leading-tight font-bold tracking-tight text-foreground">
+                        Action Queue
+                    </h1>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                        {activeTab === 'needs_action'
+                            ? 'Step 1: Open any aging vehicle below to review our suggestion and propose a plan.'
+                            : activeTab === 'proposed'
+                              ? 'Step 2: Review each proposed action and approve it so your team can execute.'
+                              : activeTab === 'approved'
+                                ? 'Step 3: Once the price drop, transfer, or promo is live, mark the action done.'
+                                : 'Work aging vehicles from left to right: propose a plan, approve it, then mark it done.'}
+                    </p>
+                </div>
+            </div>
+
+            {/* Visual 3-stage workflow pipeline */}
+            <div className="grid gap-3 md:grid-cols-3" role="region" aria-label="Workflow stages">
+                {stages.map((stage, index) => {
+                    const Icon = stage.icon;
+                    const isActive = activeTab === stage.key;
+                    return (
+                        <button
+                            key={stage.key}
+                            type="button"
+                            onClick={() => selectTab(stage.key)}
+                            className={cn(
+                                'group relative flex items-center justify-between gap-3 rounded-2xl border p-4 text-left shadow-card transition-all hover:-translate-y-0.5',
+                                isActive
+                                    ? stage.activeBorder
+                                    : 'border-border bg-surface hover:border-border-strong',
+                            )}
+                        >
+                            <div className="flex min-w-0 items-start gap-3">
+                                <span
+                                    className={cn(
+                                        'mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl',
+                                        stage.iconColor,
+                                    )}
+                                >
+                                    <Icon className="size-4" aria-hidden="true" />
+                                </span>
+                                <div className="min-w-0">
+                                    <div className="flex items-center gap-1.5">
+                                        <span className="font-mono text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
+                                            {stage.step}
+                                        </span>
+                                    </div>
+                                    <p className="mt-0.5 text-sm font-semibold text-foreground">
+                                        {stage.title}
+                                    </p>
+                                    <p className="mt-0.5 text-xs text-muted-foreground">{stage.hint}</p>
+                                </div>
+                            </div>
+
+                            <div className="flex shrink-0 items-center gap-1.5">
+                                <span className="tabular text-2xl font-[var(--font-display)] font-bold text-foreground">
+                                    {stage.count}
+                                </span>
+                                {index < stages.length - 1 ? (
+                                    <ArrowRight
+                                        className="hidden size-4 text-muted-foreground/50 md:block"
+                                        aria-hidden="true"
+                                    />
+                                ) : (
+                                    <ChevronRight
+                                        className="size-4 text-muted-foreground/50 transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
+                                        aria-hidden="true"
+                                    />
+                                )}
+                            </div>
+                        </button>
+                    );
+                })}
+            </div>
+
+            <Tabs value={activeTab} onValueChange={(value) => selectTab(value as QueueTab)}>
+                <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:flex sm:w-fit">
+                    <TabsTrigger value="all">
+                        All aging
+                        <Badge variant="neutral" className="tabular ml-1 px-1.5 py-0 font-mono text-[10px]">
+                            {queue.data?.all.length ?? 0}
+                        </Badge>
+                    </TabsTrigger>
+                    <TabsTrigger value="needs_action">
+                        Needs action
+                        <Badge
+                            variant={queue.data?.needs_action.length ? 'critical' : 'neutral'}
+                            className="tabular ml-1 px-1.5 py-0 font-mono text-[10px]"
+                        >
+                            {queue.data?.needs_action.length ?? 0}
+                        </Badge>
+                    </TabsTrigger>
+                    <TabsTrigger value="proposed">
+                        Proposed
+                        <Badge variant="warning" className="tabular ml-1 px-1.5 py-0 font-mono text-[10px]">
+                            {queue.data?.proposed.length ?? 0}
+                        </Badge>
+                    </TabsTrigger>
+                    <TabsTrigger value="approved">
+                        Approved
+                        <Badge variant="info" className="tabular ml-1 px-1.5 py-0 font-mono text-[10px]">
+                            {queue.data?.approved.length ?? 0}
+                        </Badge>
+                    </TabsTrigger>
+                </TabsList>
+            </Tabs>
+
+            {queue.error ? (
+                <ErrorBanner error={queue.error} onRetry={() => queue.refetch()} />
+            ) : dealersLoading || queue.isLoading ? (
+                <div className="space-y-3">
+                    {Array.from({ length: 6 }).map((_, index) => (
+                        <Skeleton key={index} className="h-24 w-full rounded-2xl" />
+                    ))}
+                </div>
+            ) : filteredItems.length === 0 ? (
+                <EmptyState
+                    icon={
+                        activeTab === 'needs_action' ? (
+                            <CheckCircle2 className="size-5 text-healthy" />
+                        ) : (
+                            <ClipboardList className="size-5" />
+                        )
+                    }
+                    title={
+                        activeTab === 'needs_action'
+                            ? 'Every aging unit has an open action'
+                            : 'No vehicles in this stage'
+                    }
+                    description={
+                        activeTab === 'needs_action'
+                            ? 'Great work — nothing in aging stock is sitting unworked right now.'
+                            : 'Switch stages above or inspect another dealership to see more items.'
+                    }
+                    action={
+                        activeTab !== 'all' && (queue.data?.all.length ?? 0) > 0 ? (
+                            <Button variant="secondary" size="sm" onClick={() => selectTab('all')}>
+                                View all aging vehicles
+                            </Button>
+                        ) : undefined
+                    }
+                />
+            ) : (
+                <div className="grid grid-cols-1 gap-3">
+                    {filteredItems.map((vehicle) => {
+                        const openAction = vehicle.openAction;
+                        const nextStatuses = openAction ? ALLOWED_TRANSITIONS[openAction.status] : [];
+                        const stageAccent = !openAction
+                            ? 'border-l-critical'
+                            : openAction.status === 'proposed'
+                              ? 'border-l-warning'
+                              : 'border-l-info';
+
+                        return (
+                            <div
+                                key={vehicle.id}
+                                onClick={() => setSelectedVehicleId(vehicle.id)}
+                                className={cn(
+                                    'group flex cursor-pointer flex-col gap-4 rounded-2xl border border-l-4 border-border bg-surface p-4 shadow-card transition-all hover:border-border-strong hover:shadow-elevated sm:flex-row sm:items-center sm:justify-between sm:p-5',
+                                    stageAccent,
+                                )}
+                            >
+                                <div className="flex min-w-0 items-start gap-3.5">
+                                    <PriorityBadge
+                                        score={vehicle.priorityScore}
+                                        showTier
+                                        className="shrink-0"
+                                    />
+                                    <div className="min-w-0 space-y-1.5">
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <span className="truncate text-[15px] font-semibold text-foreground transition-colors group-hover:text-primary">
+                                                {vehicle.make} {vehicle.model}
+                                            </span>
+                                            {vehicle.trim && (
+                                                <span className="text-xs text-muted-foreground">
+                                                    {vehicle.trim}
+                                                </span>
+                                            )}
+                                            <span className="rounded-md bg-surface-muted px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground">
+                                                {vehicle.year}
+                                            </span>
+                                            <Badge
+                                                variant="critical"
+                                                className="tabular px-2 py-0 text-[10px]"
+                                            >
+                                                {formatDays(vehicle.ageDays)} on lot
+                                            </Badge>
+                                        </div>
+                                        <div className="tabular flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                                            <span className="font-mono text-[11px]">{vehicle.vin}</span>
+                                            <span>
+                                                Interest:{' '}
+                                                <strong className="text-foreground">
+                                                    {formatCurrency(vehicle.holdingCost)}
+                                                </strong>
+                                            </span>
+                                            <span>
+                                                List price:{' '}
+                                                <strong className="text-foreground">
+                                                    {formatCurrency(vehicle.listPrice)}
+                                                </strong>
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="flex shrink-0 flex-wrap items-center gap-2.5 sm:justify-end">
+                                    {openAction ? (
+                                        <>
+                                            <div className="flex items-center gap-2">
+                                                <Badge variant="outline" className="text-[11px]">
+                                                    {ACTION_TYPE_META[openAction.type].label}
+                                                </Badge>
+                                                <ActionStatusBadge status={openAction.status} />
+                                            </div>
+                                            <ActionTransitionControls
+                                                actionId={openAction.id}
+                                                vehicleId={vehicle.id}
+                                                version={openAction.version}
+                                                allowedNextStatuses={nextStatuses}
+                                                compact
+                                            />
+                                        </>
+                                    ) : (
+                                        <Button
+                                            variant="primary"
+                                            size="sm"
+                                            onClick={(event) => {
+                                                event.stopPropagation();
+                                                setSelectedVehicleId(vehicle.id);
+                                            }}
+                                        >
+                                            <Sparkles className="size-3.5" aria-hidden="true" />
+                                            Review &amp; propose
+                                        </Button>
+                                    )}
+                                </div>
+                            </div>
+                        );
+                    })}
+                </div>
+            )}
+
+            <VehicleDetailSheet vehicleId={selectedVehicleId} onClose={() => setSelectedVehicleId(null)} />
+        </div>
+    );
+}
