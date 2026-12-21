@@ -14,8 +14,10 @@ public static class ActionRecommender
     /// <summary>Wholesale when the daily cost will have used up the remaining margin within this many days.</summary>
     public const int RetailHorizonDays = 30;
 
-    public static Recommendation? Recommend(VehicleFacts facts, TransferCandidate? bestElsewhere)
+    /// <summary>The constants above are the defaults; a dealership's policy can override them.</summary>
+    public static Recommendation? Recommend(VehicleFacts facts, TransferCandidate? bestElsewhere, InventoryPolicy? policy = null)
     {
+        policy ??= InventoryPolicy.Default;
         if (!facts.IsAging) return null;
 
         if (facts.AgeDays >= 2 * facts.ThresholdDays)
@@ -23,7 +25,7 @@ public static class ActionRecommender
 
         // Looks forward: at today's daily cost (interest plus price erosion), is the margin that is
         // still left gone within a month? Then one more month of trying to sell retail earns nothing.
-        var reductionPercentage = SuggestedReduction(facts.AgeDays, facts.ThresholdDays);
+        var reductionPercentage = SuggestedReduction(facts.AgeDays, facts.ThresholdDays, policy);
         var targetPrice = Math.Max(facts.CostPrice, RoundDownToStep(facts.ListPrice * (1 - reductionPercentage), 50m));
         var retailNoLongerPays = new Recommendation(
             ActionType.Wholesale,
@@ -31,11 +33,11 @@ public static class ActionRecommender
             ReductionPercentage: reductionPercentage,
             RetailPriceAfterCut: targetPrice);
 
-        if (Aging.DaysUntilMarginGone(facts.NetMargin, facts.DailyCost) is { } daysLeft && daysLeft <= RetailHorizonDays)
+        if (Aging.DaysUntilMarginGone(facts.NetMargin, facts.DailyCost) is { } daysLeft && daysLeft <= policy.RetailHorizonDays)
             return retailNoLongerPays;
 
-        var isSlowHere = facts.ModelDaysSupply is null || facts.ModelDaysSupply > SlowDaysSupply;
-        if (isSlowHere && bestElsewhere is not null && HasRoomAndSellsMuchFaster(bestElsewhere, facts.ModelDaysSupply))
+        var isSlowHere = facts.ModelDaysSupply is null || facts.ModelDaysSupply > policy.SlowDaysSupply;
+        if (isSlowHere && bestElsewhere is not null && HasRoomAndSellsMuchFaster(bestElsewhere, facts.ModelDaysSupply, policy))
             return new(ActionType.Transfer, RecommendationReason.FasterElsewhere, TargetDealershipId: bestElsewhere.DealershipId);
 
         // The price cut needed to sell would leave nothing over cost.
@@ -45,17 +47,18 @@ public static class ActionRecommender
         return new(ActionType.PriceReduction, RecommendationReason.PriceReduction, TargetPrice: targetPrice, ReductionPercentage: reductionPercentage);
     }
 
-    public static decimal SuggestedReduction(int ageDays, int thresholdDays)
+    public static decimal SuggestedReduction(int ageDays, int thresholdDays, InventoryPolicy? policy = null)
     {
-        var stepsPastThreshold = Math.Max(0, ageDays - thresholdDays) / StepDays;
-        return Math.Min(MaxReduction, BaseReduction + stepsPastThreshold * StepReduction);
+        policy ??= InventoryPolicy.Default;
+        var stepsPastThreshold = Math.Max(0, ageDays - thresholdDays) / policy.StepDays;
+        return Math.Min(policy.MaxReduction, policy.BaseReduction + stepsPastThreshold * policy.StepReduction);
     }
 
     // The receiving dealership must still be below the slow line after it takes the unit,
     // otherwise the transfer only moves the aging problem somewhere else.
-    private static bool HasRoomAndSellsMuchFaster(TransferCandidate candidate, decimal? localDaysSupply) =>
+    private static bool HasRoomAndSellsMuchFaster(TransferCandidate candidate, decimal? localDaysSupply, InventoryPolicy policy) =>
         candidate.DaysSupplyAfterTransfer is { } supplyAfterTransfer
-        && supplyAfterTransfer < SlowDaysSupply
+        && supplyAfterTransfer < policy.SlowDaysSupply
         && (localDaysSupply is null || supplyAfterTransfer <= localDaysSupply / 2);
 
     private static decimal RoundDownToStep(decimal value, decimal step) =>

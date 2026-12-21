@@ -113,4 +113,20 @@ public sealed class VehicleAction : Entity
 
         return auditEvent;
     }
+
+    /// <summary>What the system suggested when this action was proposed, and the policy version that suggested it. Null when it had no suggestion.</summary>
+    public ActionType? SuggestedType { get; private set; }
+    public Money? SuggestedTargetPrice { get; private set; }
+    public string? PolicyVersion { get; private set; }
+
+    /// <summary>Whether the manager took the kind of action the system suggested. Null when there was no suggestion to follow.</summary>
+    public bool? FollowedSuggestion => SuggestedType is { } suggested ? suggested == Type : null;
+
+    /// <summary>Kept with the action so the suggestions can later be compared with what managers actually did.</summary>
+    public void RecordSuggestion(Prioritization.ActionSuggestion? suggestion)
+    {
+        SuggestedType = suggestion?.Type;
+        SuggestedTargetPrice = suggestion?.TargetPrice;
+        PolicyVersion = suggestion?.PolicyVersion;
+    }
 }

@@ -14,7 +14,10 @@ internal static class ActionMapper
         action.CreatedAt,
         action.UpdatedAt,
         action.Version,
-        action.AllowedNextStatuses);
+        action.AllowedNextStatuses,
+        action.SuggestedType,
+        action.PolicyVersion,
+        action.FollowedSuggestion);
 
     public static ActionEventResponse ToEventResponse(ActionEvent auditEvent) => new(
         auditEvent.Id.Value,

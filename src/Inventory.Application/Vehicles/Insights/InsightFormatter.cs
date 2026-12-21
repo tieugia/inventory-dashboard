@@ -43,7 +43,8 @@ public static class InsightFormatter
             FormatExpectedImpact(vehicle, insight, recommendation, transfer),
             recommendation.TargetPrice,
             recommendation.TargetDealershipId,
-            transfer?.DealershipName);
+            transfer?.DealershipName,
+            dealership.Policy.Version);
     }
 
     public static string? FormatInstruction(VehicleInsight insight)

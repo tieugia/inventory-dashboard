@@ -110,6 +110,33 @@ public class ActionRecommenderTests
         Assert.Null(ActionRecommender.Recommend(Facts(age: 90), FastStore));
 
     [Fact]
+    public void The_default_policy_holds_the_rule_constants_under_a_version()
+    {
+        var policy = InventoryPolicy.Default;
+
+        Assert.False(string.IsNullOrWhiteSpace(policy.Version));
+        Assert.Equal(ActionRecommender.SlowDaysSupply, policy.SlowDaysSupply);
+        Assert.Equal(ActionRecommender.MaxReduction, policy.MaxReduction);
+        Assert.Equal(ActionRecommender.RetailHorizonDays, policy.RetailHorizonDays);
+        Assert.Equal(100, policy.AgeWeight + policy.MarginWeight + policy.SupplyWeight + policy.NoActionWeight);
+        Assert.Equal(ActionRecommender.Recommend(Facts(), FastStore), ActionRecommender.Recommend(Facts(), FastStore, policy));
+        Assert.Equal(PriorityScorer.Score(Facts()).Score, PriorityScorer.Score(Facts(), policy).Score);
+    }
+
+    [Fact]
+    public void A_different_policy_changes_the_suggestion()
+    {
+        var deeperCuts = InventoryPolicy.Default with { Version = "test", BaseReduction = 0.06m };
+        var patient = InventoryPolicy.Default with { Version = "test", SlowDaysSupply = 500m };
+        var slowHere = Facts(supply: 200m);
+
+        Assert.Equal(0.03m, ActionRecommender.SuggestedReduction(95, 90));
+        Assert.Equal(0.06m, ActionRecommender.SuggestedReduction(95, 90, deeperCuts));
+        Assert.Equal(ActionType.Transfer, ActionRecommender.Recommend(slowHere, FastStore)!.Type);
+        Assert.Equal(ActionType.PriceReduction, ActionRecommender.Recommend(slowHere, FastStore, patient)!.Type);
+    }
+
+    [Fact]
     public void Wholesale_at_twice_the_threshold()
     {
         var r = ActionRecommender.Recommend(Facts(age: 180), FastStore);

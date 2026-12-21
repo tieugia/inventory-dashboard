@@ -12,4 +12,7 @@ public sealed record ActionResponse(
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
     int Version,
-    IReadOnlyList<ActionStatus> AllowedNextStatuses);
+    IReadOnlyList<ActionStatus> AllowedNextStatuses,
+    ActionType? SuggestedType = null,
+    string? PolicyVersion = null,
+    bool? FollowedSuggestion = null);

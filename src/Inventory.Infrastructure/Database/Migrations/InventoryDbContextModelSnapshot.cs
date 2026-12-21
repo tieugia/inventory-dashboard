@@ -15,7 +15,7 @@ partial class InventoryDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261221062417_AddWholesaledVehicleStatus";
+    public override string LastMigrationId => "20261221092805_AddActionSuggestion";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -99,11 +99,26 @@ partial class InventoryDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("TEXT")
                     .HasColumnName("note");
 
+                b.Property<string>("PolicyVersion")
+                    .HasMaxLength(32)
+                    .HasColumnType("TEXT")
+                    .HasColumnName("policy_version");
+
                 b.Property<string>("Status")
                     .IsRequired()
                     .HasMaxLength(16)
                     .HasColumnType("TEXT")
                     .HasColumnName("status");
+
+                b.Property<long?>("SuggestedTargetPrice")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("INTEGER")
+                    .HasColumnName("suggested_target_price");
+
+                b.Property<string>("SuggestedType")
+                    .HasMaxLength(24)
+                    .HasColumnType("TEXT")
+                    .HasColumnName("suggested_type");
 
                 b.Property<int?>("TargetDealershipId")
                     .HasColumnType("INTEGER")

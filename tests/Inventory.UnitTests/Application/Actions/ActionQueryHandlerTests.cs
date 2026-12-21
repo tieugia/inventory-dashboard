@@ -38,7 +38,7 @@ public class ActionQueryHandlerTests
         _getHandler = new GetActionByIdQueryHandler(_store);
         _listByVehicleHandler = new ListVehicleActionsQueryHandler(_store, _store);
         _listEventsHandler = new ListActionEventsQueryHandler(_store);
-        _createHandler = new CreateActionCommandHandler(_store, _store, _store, _store, _user, metrics, clock);
+        _createHandler = new CreateActionCommandHandler(_store, _store, _store, _store, _store, _user, metrics, clock);
         _updateHandler = new UpdateActionStatusCommandHandler(_store, _store, _store, _store, _store, _user, metrics, clock);
     }
 

@@ -324,4 +324,29 @@ public class ActionWorkflowTests : IntegrationTestBase
         Assert.Equal(SaveChangesResult.Saved, await scope1.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync(default));
         Assert.Equal(SaveChangesResult.ConcurrencyConflict, await scope2.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync(default));
     }
+
+    [Fact]
+    public async Task An_action_keeps_what_the_system_suggested_and_the_policy_version_behind_it()
+    {
+        var vehicle = await (await App.Client().GetAsync($"/api/v1/vehicles/{Data.Age91}")).ReadJsonAsync();
+        var suggestion = vehicle.GetProperty("recommendation");
+        var suggestedType = suggestion.GetProperty("type").GetString();
+        var policyVersion = suggestion.GetProperty("policyVersion").GetString();
+        Assert.Equal("price_reduction", suggestedType);
+        Assert.Equal(InventoryPolicy.Default.Version, policyVersion);
+
+        var (_, against) = await ProposeAsync(Data.Age91, new { type = "wholesale" });
+        Assert.Equal(ActionType.PriceReduction, against!.SuggestedType);
+        Assert.Equal(policyVersion, against.PolicyVersion);
+        Assert.False(against.FollowedSuggestion);
+
+        var (_, with) = await ProposeAsync(Data.Age120, new { type = "transfer", targetDealershipId = Data.OtherDealerId });
+        Assert.Equal(ActionType.Transfer, with!.SuggestedType);
+        Assert.True(with.FollowedSuggestion);
+
+        var stored = await App.InDbAsync(db => db.VehicleActions.AsNoTracking().SingleAsync(a => a.Id == new ActionId(against.Id)));
+        Assert.Equal(ActionType.PriceReduction, stored.SuggestedType);
+        Assert.NotNull(stored.SuggestedTargetPrice);
+        Assert.Equal(policyVersion, stored.PolicyVersion);
+    }
 }

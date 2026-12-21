@@ -7,4 +7,5 @@ public sealed record RecommendationResponse(
     string ExpectedImpact,
     decimal? TargetPrice,
     int? TargetDealershipId,
-    string? TargetDealershipName);
+    string? TargetDealershipName,
+    string PolicyVersion);

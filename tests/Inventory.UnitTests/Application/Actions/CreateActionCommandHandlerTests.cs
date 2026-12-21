@@ -22,7 +22,7 @@ public class CreateActionCommandHandlerTests
 
         _handler = new MetricsDecorator.CommandHandler<CreateActionCommand, ActionResponse>(
             new ValidationDecorator.CommandHandler<CreateActionCommand, ActionResponse>(
-                new CreateActionCommandHandler(_store, _store, _store, _store, _user, _metrics, new FixedClock(Now)),
+                new CreateActionCommandHandler(_store, _store, _store, _store, _store, _user, _metrics, new FixedClock(Now)),
                 [new CreateActionCommandValidator()]),
             _metrics);
     }

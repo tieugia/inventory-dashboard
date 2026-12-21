@@ -29,6 +29,10 @@ internal sealed class VehicleActionConfiguration : IEntityTypeConfiguration<Vehi
         builder.Property(action => action.CreatedAt).HasColumnName("created_at");
         builder.Property(action => action.UpdatedAt).HasColumnName("updated_at");
         builder.Property(action => action.Version).HasColumnName("version").IsConcurrencyToken();
+        builder.Property(action => action.SuggestedType).HasColumnName("suggested_type").HasConversion(EnumValueConverters.ActionType).HasMaxLength(24);
+        builder.Property(action => action.SuggestedTargetPrice).HasColumnName("suggested_target_price").HasPrecision(18, 2);
+        builder.Property(action => action.PolicyVersion).HasColumnName("policy_version").HasMaxLength(32);
+        builder.Ignore(action => action.FollowedSuggestion);
         builder.Ignore(action => action.IsOpen);
         builder.Ignore(action => action.AllowedNextStatuses);
 

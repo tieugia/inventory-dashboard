@@ -29,7 +29,7 @@ public static class InsightCalculator
             record.OpenAction?.Status);
 
         var netMargin = Aging.NetMargin(facts.GrossMargin, holdingCost);
-        var priority = isInStock ? PriorityScorer.Score(facts) : new PriorityResult(0, []);
+        var priority = isInStock ? PriorityScorer.Score(facts, dealership.Policy) : new PriorityResult(0, []);
         TransferOption? transferOption = null;
         Recommendation? recommendation = null;
         if (isInStock)
@@ -38,7 +38,7 @@ public static class InsightCalculator
             var candidate = transferOption is { } option
                 ? new TransferCandidate(option.DealershipId, option.DaysSupplyAfterTransfer)
                 : null;
-            recommendation = ActionRecommender.Recommend(facts, candidate);
+            recommendation = ActionRecommender.Recommend(facts, candidate, dealership.Policy);
         }
 
         return new VehicleInsight(

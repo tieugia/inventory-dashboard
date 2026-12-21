@@ -1,3 +1,4 @@
+using Inventory.Domain.Prioritization;
 using Inventory.Domain.Vehicles;
 using Inventory.SharedKernel;
 
@@ -26,6 +27,9 @@ public sealed class Dealership : Entity
         AgingThresholdDays = agingThresholdDays,
         FloorplanRate = floorplanRate,
     };
+
+    /// <summary>The rule numbers this dealership runs on. Every dealership uses the default set until one is stored for it.</summary>
+    public InventoryPolicy Policy => InventoryPolicy.Default;
 
     public DateOnly LocalToday(TimeProvider clock) => Aging.LocalToday(clock, TimeZone);
 

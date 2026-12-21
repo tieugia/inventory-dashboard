@@ -32,7 +32,7 @@ public class UpdateActionStatusCommandHandlerTests
             id: new VehicleId(1)));
 
         var clock = new FixedClock(Now);
-        _createHandler = new CreateActionCommandHandler(_store, _store, _store, _store, _user, _metrics, clock);
+        _createHandler = new CreateActionCommandHandler(_store, _store, _store, _store, _store, _user, _metrics, clock);
         _updateHandler = new MetricsDecorator.CommandHandler<UpdateActionStatusCommand, ActionResponse>(
             new ValidationDecorator.CommandHandler<UpdateActionStatusCommand, ActionResponse>(
                 new UpdateActionStatusCommandHandler(_store, _store, _store, _store, _store, _user, _metrics, clock),
