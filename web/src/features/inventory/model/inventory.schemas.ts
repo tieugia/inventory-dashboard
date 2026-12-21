@@ -62,6 +62,7 @@ export const ModelStockSchema = z.object({
     agingDailyCost: z.number(),
     daysSupply: z.number().nullable(),
     soldLast90Days: z.number().int(),
+    holdOrdering: z.boolean(),
 });
 export type ModelStockDto = z.infer<typeof ModelStockSchema>;
 
@@ -79,6 +80,7 @@ export const InventorySummarySchema = z.object({
     dailyInterest: z.number(),
     agingDailyInterest: z.number(),
     agingUnitsWithoutAction: z.number().int(),
+    longestAgingWithoutActionDays: z.number().int().nullable(),
     agingHoldingCostToDate: z.number(),
     agingGrossMargin: z.number(),
     agingNetMargin: z.number(),
@@ -120,6 +122,7 @@ export const VehicleSummarySchema = z.object({
     dailyInterest: z.number(),
     netMargin: z.number(),
     daysUntilMarginGone: z.number().int().nullable(),
+    daysAgingWithoutAction: z.number().int().nullable(),
     priorityScore: z.number().int(),
     recommendedAction: z.string().nullable(),
     openAction: OpenActionSchema.nullable(),

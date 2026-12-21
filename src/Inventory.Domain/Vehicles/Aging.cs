@@ -115,6 +115,20 @@ public static class Aging
         return netMargin <= 0 ? 0 : (int)Math.Floor(netMargin / dailyCost);
     }
 
+    /// <summary>
+    /// A model is overstocked when the stock on hand takes longer than the target to sell at the recent pace,
+    /// or when none sold at all. Ordering more of it only adds to the aging stock.
+    /// </summary>
+    public static bool IsOverstocked(int unitsInStock, decimal? daysSupply, decimal targetDaysSupply) =>
+        unitsInStock > 0 && (daysSupply is null || daysSupply > targetDaysSupply);
+
+    /// <summary>
+    /// Days an aging vehicle has been past the threshold with no action open on it: the time lost so far.
+    /// Null when it is not aging or someone is already working on it.
+    /// </summary>
+    public static int? DaysAgingWithoutAction(int ageDays, int thresholdDays, bool hasOpenAction) =>
+        IsAging(ageDays, thresholdDays) && !hasOpenAction ? ageDays - thresholdDays : null;
+
     public static decimal? DaysSupply(int unitsInStock, int unitsSoldInWindow, int windowDays = 90)
     {
         if (unitsSoldInWindow <= 0) return null;

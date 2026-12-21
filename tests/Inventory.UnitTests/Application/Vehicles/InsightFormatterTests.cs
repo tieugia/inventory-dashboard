@@ -39,6 +39,7 @@ public class InsightFormatterTests
         Aging.DailyInterest(30_000m, Dealer.FloorplanRate),
         3_000m - holdingCost,
         Aging.DaysUntilMarginGone(3_000m - holdingCost, Aging.DailyCost(30_000m, 33_000m, Dealer.FloorplanRate)),
+        Aging.DaysAgingWithoutAction(ageDays, Dealer.AgingThresholdDays, hasOpenAction: false),
         daysSupply,
         soldLast90Days,
         priority ?? new PriorityResult(0, []),

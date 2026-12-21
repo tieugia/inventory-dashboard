@@ -281,6 +281,13 @@ function ActionsQueuePage() {
                                                     {formatCurrency(vehicle.listPrice)}
                                                 </strong>
                                             </span>
+                                            {vehicle.daysAgingWithoutAction !== null && (
+                                                <span className="text-critical">
+                                                    Aging {vehicle.daysAgingWithoutAction}{' '}
+                                                    {vehicle.daysAgingWithoutAction === 1 ? 'day' : 'days'}{' '}
+                                                    with no action
+                                                </span>
+                                            )}
                                         </div>
                                         {!openAction && vehicle.recommendedAction && (
                                             <p className="text-sm text-foreground">

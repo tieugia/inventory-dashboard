@@ -22,6 +22,7 @@ public sealed record VehicleSummaryResponse(
     decimal DailyInterest,
     decimal NetMargin,
     int? DaysUntilMarginGone,
+    int? DaysAgingWithoutAction,
     int PriorityScore,
     string? RecommendedAction,
     OpenActionResponse? OpenAction);

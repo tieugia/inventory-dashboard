@@ -38,7 +38,9 @@ describe('Overview page', () => {
         renderApp('/');
 
         expect(
-            await screen.findByText('$48 of the $63/day aging cost still needs an action (7 vehicles).'),
+            await screen.findByText(
+                '$48 of the $63/day aging cost still needs an action (7 vehicles). The longest wait: 110 days past the aging line with no action.',
+            ),
         ).toBeInTheDocument();
         expect(screen.getByRole('link', { name: /Review these vehicles/ })).toHaveAttribute(
             'href',
@@ -84,6 +86,8 @@ describe('Overview page', () => {
             'make=Mazda',
         );
         expect(within(section).getByText('No sales in 90 days')).toBeInTheDocument();
+        // Both overstocked models carry the signal to stop ordering more of them.
+        expect(within(section).getAllByText('Hold ordering')).toHaveLength(2);
         // A model with no aging units is not a row.
         expect(within(section).queryByText('Toyota Camry')).not.toBeInTheDocument();
     });

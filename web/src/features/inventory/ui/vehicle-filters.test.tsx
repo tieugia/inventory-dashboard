@@ -83,6 +83,7 @@ describe('VehicleFilters', () => {
             agingDailyCost: 36,
             daysSupply: 180,
             soldLast90Days: 3,
+            holdOrdering: false,
         },
         {
             make: 'Mazda',
@@ -92,6 +93,7 @@ describe('VehicleFilters', () => {
             agingDailyCost: 0,
             daysSupply: 40,
             soldLast90Days: 5,
+            holdOrdering: false,
         },
         {
             make: 'Toyota',
@@ -101,6 +103,7 @@ describe('VehicleFilters', () => {
             agingDailyCost: 0,
             daysSupply: 45,
             soldLast90Days: 60,
+            holdOrdering: false,
         },
     ];
 

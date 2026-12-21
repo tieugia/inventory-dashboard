@@ -34,6 +34,7 @@ export function buildSummary(overrides: Partial<InventorySummaryDto> = {}): Inve
         dailyInterest: 54.6,
         agingDailyInterest: 16.4,
         agingUnitsWithoutAction: 7,
+        longestAgingWithoutActionDays: 110,
         agingHoldingCostToDate: 9800,
         agingGrossMargin: 31500,
         agingNetMargin: 21700,
@@ -59,6 +60,7 @@ export function buildSummary(overrides: Partial<InventorySummaryDto> = {}): Inve
                 agingDailyCost: 36.1,
                 daysSupply: 180,
                 soldLast90Days: 3,
+                holdOrdering: true,
             },
             {
                 make: 'Honda',
@@ -68,6 +70,7 @@ export function buildSummary(overrides: Partial<InventorySummaryDto> = {}): Inve
                 agingDailyCost: 6.68,
                 daysSupply: null,
                 soldLast90Days: 0,
+                holdOrdering: true,
             },
             {
                 make: 'Toyota',
@@ -77,6 +80,7 @@ export function buildSummary(overrides: Partial<InventorySummaryDto> = {}): Inve
                 agingDailyCost: 0,
                 daysSupply: 45,
                 soldLast90Days: 60,
+                holdOrdering: false,
             },
         ],
         buckets: [
@@ -119,6 +123,7 @@ export function buildVehicle(overrides: Partial<VehicleSummaryDto> = {}): Vehicl
         dailyInterest: 1.4,
         netMargin: 2870,
         daysUntilMarginGone: 545,
+        daysAgingWithoutAction: 30,
         priorityScore: 72,
         recommendedAction: 'Cut the price 4% to $26,500.',
         openAction: null,

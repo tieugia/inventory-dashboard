@@ -38,6 +38,8 @@ public class VehicleListTests : IntegrationTestBase
         Assert.Equal(50.37m, oldest.DailyCost);
         Assert.Equal(5_000m - oldest.HoldingCost, oldest.NetMargin);
         Assert.Equal(44, oldest.DaysUntilMarginGone);
+        Assert.Equal(110, oldest.DaysAgingWithoutAction);
+        Assert.Null(page.Items[^1].DaysAgingWithoutAction); // a fresh car is not waiting for anyone
         Assert.Equal(TestApp.Today.Year > 2025, oldest.IsPriorModelYear); // seeded as model year 2025
     }
 
@@ -156,6 +158,8 @@ public class VehicleListTests : IntegrationTestBase
         Assert.Equal(["no_plan", "proposed", "approved"], summary.AgingPlanCoverage.Select(stage => stage.Stage));
         Assert.Equal(summary.AgingUnits, summary.AgingPlanCoverage.Sum(stage => stage.Units));
         Assert.Equal(summary.AgingUnitsWithoutAction, summary.AgingPlanCoverage[0].Units);
+        // The 200-day X3 has been past the 90-day line for 110 days and nobody has acted on it.
+        Assert.Equal(110, summary.LongestAgingWithoutActionDays);
         Assert.Equal(summary.AgingDailyCost, summary.AgingPlanCoverage.Sum(stage => stage.DailyCost));
         // The daily cost is interest plus price erosion, and the interest part is reported on its own.
         Assert.True(summary.AgingDailyInterest > 0 && summary.AgingDailyInterest < summary.AgingDailyCost);
@@ -188,11 +192,11 @@ public class VehicleListTests : IntegrationTestBase
 
         // Both X3s are aging and none sold here in 90 days.
         Assert.Equal(
-            new ModelStockResponse("BMW", "X3", 2, 2, 2 * Aging.DailyCost(50_000m, 55_000m, TestData.Rate), null, 0),
+            new ModelStockResponse("BMW", "X3", 2, 2, 2 * Aging.DailyCost(50_000m, 55_000m, TestData.Rate), null, 0, HoldOrdering: true),
             summary.StockByModel[0]);
         // Three Rangers in stock, one aging, one sold in the window: 3 / (1 / 90) = 270 days of supply.
         Assert.Equal(
-            new ModelStockResponse("Ford", "Ranger", 3, 1, Aging.DailyCost(30_000m, 33_000m, TestData.Rate), 270m, 1),
+            new ModelStockResponse("Ford", "Ranger", 3, 1, Aging.DailyCost(30_000m, 33_000m, TestData.Rate), 270m, 1, HoldOrdering: true),
             summary.StockByModel[1]);
     }
 

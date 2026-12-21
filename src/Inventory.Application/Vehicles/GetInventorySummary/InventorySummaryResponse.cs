@@ -14,6 +14,7 @@ public sealed record InventorySummaryResponse(
     decimal DailyInterest,
     decimal AgingDailyInterest,
     int AgingUnitsWithoutAction,
+    int? LongestAgingWithoutActionDays,
     decimal AgingHoldingCostToDate,
     decimal AgingGrossMargin,
     decimal AgingNetMargin,

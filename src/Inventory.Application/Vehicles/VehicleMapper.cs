@@ -30,6 +30,7 @@ internal static class VehicleMapper
             insight.DailyInterest,
             insight.NetMargin,
             insight.DaysUntilMarginGone,
+            insight.DaysAgingWithoutAction,
             insight.Priority.Score,
             InsightFormatter.FormatInstruction(insight),
             record.OpenAction is { } openAction

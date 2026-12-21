@@ -54,6 +54,7 @@ public sealed class GetInventorySummaryQueryHandler(
             vehicleMetrics.Sum(metric => metric.DailyInterest),
             agingMetrics.Sum(metric => metric.DailyInterest),
             agingMetrics.Count(metric => metric.OpenActionStatus is null),
+            agingMetrics.Max(metric => Aging.DaysAgingWithoutAction(metric.AgeDays, dealership.AgingThresholdDays, metric.OpenActionStatus is not null)),
             agingMetrics.Sum(metric => metric.HoldingCost),
             agingMetrics.Sum(metric => metric.GrossMargin),
             agingNetMargin,
@@ -105,14 +106,16 @@ public sealed class GetInventorySummaryQueryHandler(
             {
                 var first = group.First();
                 var agingUnits = group.Where(metric => metric.IsAging).ToList();
+                var daysSupply = modelStatsIndex.DaysSupply(dealership.Id, first.Make, first.Model);
                 return new ModelStockResponse(
                     first.Make,
                     first.Model,
                     group.Count(),
                     agingUnits.Count,
                     agingUnits.Sum(metric => metric.DailyCost),
-                    modelStatsIndex.DaysSupply(dealership.Id, first.Make, first.Model),
-                    modelStatsIndex.Get(dealership.Id, first.Make, first.Model)?.SoldInWindow ?? 0);
+                    daysSupply,
+                    modelStatsIndex.Get(dealership.Id, first.Make, first.Model)?.SoldInWindow ?? 0,
+                    Aging.IsOverstocked(group.Count(), daysSupply, ActionRecommender.SlowDaysSupply));
             })
             .OrderByDescending(model => model.AgingUnits)
             .ThenByDescending(model => model.AgingDailyCost)

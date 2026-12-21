@@ -10,6 +10,7 @@ public sealed record VehicleInsight(
     decimal DailyInterest,
     decimal NetMargin,
     int? DaysUntilMarginGone,
+    int? DaysAgingWithoutAction,
     decimal? ModelDaysSupply,
     int ModelSoldLast90Days,
     PriorityResult Priority,

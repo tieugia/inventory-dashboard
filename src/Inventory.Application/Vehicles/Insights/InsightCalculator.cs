@@ -52,6 +52,7 @@ public static class InsightCalculator
             dailyInterest,
             netMargin,
             isInStock ? Aging.DaysUntilMarginGone(netMargin, dailyCost) : null,
+            isInStock ? Aging.DaysAgingWithoutAction(ageDays, dealership.AgingThresholdDays, record.OpenAction is not null) : null,
             daysSupply,
             modelSoldLast90Days,
             priority,

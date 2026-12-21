@@ -16,7 +16,11 @@ function describeCoverage(summary: InventorySummaryDto, unworkedUnits: number, u
         return `All ${total}/day of aging cost is being acted on: every aging vehicle has an open action.`;
     }
     const vehicles = unworkedUnits === 1 ? '1 vehicle' : `${unworkedUnits} vehicles`;
-    return `${formatCurrency(unworkedCost)} of the ${total}/day aging cost still needs an action (${vehicles}).`;
+    const longest = summary.longestAgingWithoutActionDays;
+    const waiting = longest
+        ? ` The longest wait: ${longest} ${longest === 1 ? 'day' : 'days'} past the aging line with no action.`
+        : '';
+    return `${formatCurrency(unworkedCost)} of the ${total}/day aging cost still needs an action (${vehicles}).${waiting}`;
 }
 
 export function AgingPlanCoverage({ summary }: { summary: InventorySummaryDto }) {

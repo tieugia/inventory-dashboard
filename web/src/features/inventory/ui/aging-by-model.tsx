@@ -94,6 +94,14 @@ export function AgingByModel({ summary }: { summary: InventorySummaryDto }) {
                                             </span>
                                         </>
                                     )}
+                                    {model.holdOrdering && (
+                                        <span
+                                            className="ml-2 inline-block rounded-md border border-warning/40 bg-warning-soft px-1.5 py-0.5 text-[11px] font-semibold text-warning"
+                                            title="More than 90 days of supply, or no sales in 90 days: ordering more of this model adds to the aging stock."
+                                        >
+                                            Hold ordering
+                                        </span>
+                                    )}
                                 </td>
                             </tr>
                         ))}

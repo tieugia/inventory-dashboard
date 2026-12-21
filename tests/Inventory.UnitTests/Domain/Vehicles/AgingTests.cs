@@ -90,6 +90,23 @@ public class AgingTests
         Assert.Equal(371, Aging.DaysUntilMarginGone(Aging.NetMargin(3_700m, 1_099m), 7.00m));
     }
 
+    [Theory]
+    [InlineData(4, 120.0, true)]   // over the 90-day target
+    [InlineData(4, 90.0, false)]   // at the target is still fine
+    [InlineData(4, 51.0, false)]
+    [InlineData(4, null, true)]    // none sold in the window
+    [InlineData(0, null, false)]   // nothing in stock, nothing to hold back
+    public void A_model_is_overstocked_above_the_days_of_supply_target_or_with_no_sales(int unitsInStock, double? daysSupply, bool expected) =>
+        Assert.Equal(expected, Aging.IsOverstocked(unitsInStock, (decimal?)daysSupply, 90m));
+
+    [Fact]
+    public void Days_aging_without_action_count_from_the_threshold_and_stop_when_someone_acts()
+    {
+        Assert.Equal(10, Aging.DaysAgingWithoutAction(ageDays: 100, thresholdDays: 90, hasOpenAction: false));
+        Assert.Null(Aging.DaysAgingWithoutAction(100, 90, hasOpenAction: true));
+        Assert.Null(Aging.DaysAgingWithoutAction(90, 90, hasOpenAction: false)); // not aging yet
+    }
+
     [Fact]
     public void Days_supply_is_stock_over_daily_sales_rate()
     {
