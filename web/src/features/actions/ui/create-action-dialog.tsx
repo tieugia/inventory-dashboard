@@ -221,7 +221,7 @@ export function CreateActionDialog({ open, onOpenChange, vehicle, initialValues 
                                 id="targetPrice"
                                 type="number"
                                 step="10"
-                                min="1"
+                                min="0"
                                 placeholder={`Enter an amount below ${formatCurrency(vehicle.listPrice)}`}
                                 aria-invalid={Boolean(form.formState.errors.targetPrice)}
                                 {...form.register('targetPrice')}
