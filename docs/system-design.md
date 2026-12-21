@@ -83,7 +83,7 @@ sequenceDiagram
 ```
 
 - All age filters (bucket, min, max, "aging only") are combined into one date range. If they contradict each other, the result is simply an empty page.
-- Each vehicle gets a **priority score** and an estimated **holding cost**. The detail view explains the score and suggests a next step.
+- Each aging vehicle gets a **priority score** (stock that is not aging scores 0) and every vehicle an estimated **holding cost**. The detail view explains the score and suggests a next step.
 
 ### 2. Recording an action
 

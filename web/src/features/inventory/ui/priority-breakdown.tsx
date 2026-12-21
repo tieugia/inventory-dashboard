@@ -16,7 +16,7 @@ export function PriorityBreakdown({ score, reasons }: PriorityBreakdownProps) {
                         Why this priority
                     </h4>
                     <p className="mt-0.5 text-[11px] text-muted-foreground">
-                        Scores up to 100 — higher scores need attention sooner.
+                        Only aging vehicles are scored, up to 100 — higher scores need attention sooner.
                     </p>
                 </div>
                 <span className="tabular rounded-lg bg-surface-muted px-2.5 py-1 font-mono text-xs font-bold text-foreground">
@@ -25,7 +25,7 @@ export function PriorityBreakdown({ score, reasons }: PriorityBreakdownProps) {
             </div>
             {reasons.length === 0 ? (
                 <p className="rounded-xl border border-border bg-surface p-4 text-xs text-muted-foreground">
-                    No risk factors detected for this vehicle.
+                    Not scored: this vehicle is not aging, so it needs no action yet.
                 </p>
             ) : (
                 <div className="space-y-3.5 rounded-xl border border-border bg-surface p-4">

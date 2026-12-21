@@ -34,7 +34,11 @@ export function PriorityBadge({ score, size = 'md', showTier = false, className 
 
     return (
         <SimpleTooltip
-            content={`Priority ${score}/100 (${tier.label}) — higher score means more urgent action needed.`}
+            content={
+                score === 0
+                    ? 'Priority 0/100 — only aging vehicles are scored. This one needs no action yet.'
+                    : `Priority ${score}/100 (${tier.label}) — higher score means more urgent action needed.`
+            }
         >
             {showTier ? (
                 <span className="inline-flex flex-col items-center gap-0.5">

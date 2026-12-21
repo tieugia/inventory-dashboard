@@ -100,7 +100,7 @@ export function VehicleTable({
                                 field="priority"
                                 currentSort={sort}
                                 onSortChange={onSortChange}
-                                helpText="Urgency score from 0 to 100. Higher means the vehicle needs attention sooner."
+                                helpText="Urgency score from 0 to 100 for aging vehicles. Higher means the vehicle needs attention sooner. Stock that is not aging scores 0."
                             >
                                 Priority
                             </SortableHeader>

@@ -8,16 +8,18 @@ public static class PriorityScorer
     public const int NoActionWeight = 10;
     public const decimal SupplyCeilingDays = 180m;
 
+    /// <summary>
+    /// How urgently an aging vehicle needs a decision. Stock that is not aging scores 0:
+    /// it needs no action yet, so it must never outrank a vehicle that does.
+    /// </summary>
     public static PriorityResult Score(VehicleFacts facts)
     {
-        var reasons = new List<PriorityReason>();
+        if (!facts.IsAging)
+            return new PriorityResult(0, []);
 
-        if (facts.IsAging)
-        {
-            var daysOverThreshold = facts.AgeDays - facts.ThresholdDays;
-            var agePoints = CalculatePoints(AgeWeight, (decimal)daysOverThreshold / facts.ThresholdDays);
-            reasons.Add(new(PriorityReasonKind.Age, agePoints));
-        }
+        var daysOverThreshold = facts.AgeDays - facts.ThresholdDays;
+        var agePoints = CalculatePoints(AgeWeight, (decimal)daysOverThreshold / facts.ThresholdDays);
+        var reasons = new List<PriorityReason> { new(PriorityReasonKind.Age, agePoints) };
 
         if (facts.HoldingCost > 0)
         {

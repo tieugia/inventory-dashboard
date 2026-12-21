@@ -47,7 +47,7 @@ const GLOSSARY = [
     {
         term: 'Priority score (0–100)',
         meaning:
-            'Higher means more urgent. Combines days over threshold, holding cost eating into margin, slow model demand, and missing actions.',
+            'Only aging vehicles are scored; all other stock is 0. Higher means more urgent. Combines days over threshold, holding cost eating into margin, slow model demand, and missing actions.',
         icon: Sparkles,
     },
     {

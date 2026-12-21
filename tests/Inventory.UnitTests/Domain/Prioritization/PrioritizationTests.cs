@@ -23,10 +23,32 @@ public class PriorityScorerTests
     {
         int AgePoints(int age) => PriorityScorer.Score(Facts(age: age)).Reasons.FirstOrDefault(x => x.Kind == PriorityReasonKind.Age)?.Points ?? 0;
 
-        Assert.Equal(0, AgePoints(90));
-        Assert.True(AgePoints(100) < AgePoints(150));
+        Assert.True(AgePoints(91) < AgePoints(150));
         Assert.Equal(PriorityScorer.AgeWeight, AgePoints(180));
         Assert.Equal(PriorityScorer.AgeWeight, AgePoints(400));
+    }
+
+    [Theory]
+    [InlineData(32)]
+    [InlineData(46)]
+    [InlineData(90)] // the threshold day itself is not aging
+    public void Stock_that_is_not_aging_scores_zero_even_with_a_slow_model_and_no_action(int age)
+    {
+        var notAging = PriorityScorer.Score(Facts(age: age, supply: null, open: null));
+
+        Assert.Equal(0, notAging.Score);
+        Assert.Empty(notAging.Reasons);
+    }
+
+    [Fact]
+    public void Every_aging_vehicle_outranks_every_vehicle_that_is_not_aging()
+    {
+        // The weakest aging case: one day over, fast model, action already open.
+        var barelyAging = PriorityScorer.Score(Facts(age: 91, supply: 10m, open: ActionStatus.Approved));
+        // The strongest case that is not aging: threshold day, list below cost, no sales, no action.
+        var notAging = PriorityScorer.Score(Facts(age: 90, list: 29_000m, supply: null, open: null));
+
+        Assert.True(barelyAging.Score > notAging.Score);
     }
 
     [Fact]
