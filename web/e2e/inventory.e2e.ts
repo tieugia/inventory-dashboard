@@ -18,7 +18,7 @@ test.describe('inventory filters', () => {
         await page.goto('/inventory');
         const rows = page.locator('tbody tr');
         await expect(rows.first()).toBeVisible();
-        const vehicleNames = rows.locator('td:nth-child(2) span.font-semibold');
+        const vehicleNames = rows.locator('td:nth-child(2) span.font-semibold.text-foreground');
         const totalBefore = await unitCount(page);
 
         // Use whatever make the first seeded vehicle has, so the test does not depend on the demo catalog.
