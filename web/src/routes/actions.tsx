@@ -6,7 +6,9 @@ import { ActionStatusBadge } from '@/features/actions/ui/action-status-badge';
 import { ActionTransitionControls } from '@/features/actions/ui/action-transition-controls';
 import { useActiveDealership } from '@/features/dealerships/api/dealership.queries';
 import { useActionQueueQuery, useInventorySummaryQuery } from '@/features/inventory/api/inventory.queries';
+import type { QueueStage } from '@/features/inventory/model/inventory.schemas';
 import { ModelYearBadge } from '@/features/inventory/ui/model-year-badge';
+import { VehicleTablePagination } from '@/features/inventory/ui/vehicle-table-pagination';
 import { PriorityBadge } from '@/features/inventory/ui/priority-badge';
 import { cn } from '@/shared/lib/cn';
 import { useActor } from '@/shared/state/actor-context';
@@ -19,29 +21,41 @@ import { Skeleton } from '@/shared/ui/skeleton';
 import { VehicleDetailSheet } from '@/features/inventory/ui/vehicle-detail-sheet';
 
 export const Route = createFileRoute('/actions')({
-    validateSearch: (search: Record<string, unknown>): { tab?: QueueTab } => {
+    validateSearch: (search: Record<string, unknown>): { tab?: QueueTab; page?: number } => {
         const tab = search.tab;
-        return tab === 'needs_action' || tab === 'proposed' || tab === 'approved' ? { tab } : {};
+        const page = Number(search.page);
+        return {
+            ...(tab === 'needs_action' || tab === 'proposed' || tab === 'approved' ? { tab } : {}),
+            ...(Number.isInteger(page) && page > 1 ? { page } : {}),
+        };
     },
     component: ActionsQueuePage,
 });
 
-type QueueTab = 'all' | 'needs_action' | 'proposed' | 'approved';
+type QueueTab = QueueStage;
 
 function ActionsQueuePage() {
-    const { tab: activeTab = 'all' } = Route.useSearch();
+    const { tab: activeTab = 'all', page = 1 } = Route.useSearch();
     const navigate = Route.useNavigate();
     const [selectedVehicleId, setSelectedVehicleId] = useState<number | null>(null);
     // Separation of duties: the API refuses an approval by the person who proposed the action.
     const { actor } = useActor();
 
     const { activeDealership, isLoading: dealersLoading } = useActiveDealership();
-    const queue = useActionQueueQuery(activeDealership?.id ?? null);
+    const queue = useActionQueueQuery(activeDealership?.id ?? null, activeTab, page);
     const summary = useInventorySummaryQuery(activeDealership?.id ?? null).data;
-    const filteredItems = queue.data?.[activeTab] ?? [];
+    const filteredItems = queue.data?.vehicles.items ?? [];
+    const counts = queue.data?.counts;
 
     const selectTab = (nextTab: QueueTab) => {
         void navigate({ search: nextTab === 'all' ? {} : { tab: nextTab }, replace: true });
+    };
+
+    const selectPage = (nextPage: number) => {
+        void navigate({
+            search: (previous) => ({ ...previous, page: nextPage > 1 ? nextPage : undefined }),
+            replace: true,
+        });
     };
 
     const stages = [
@@ -50,7 +64,7 @@ function ActionsQueuePage() {
             step: null,
             title: 'All aging',
             hint: 'Every vehicle past the aging threshold',
-            count: queue.data?.all.length ?? 0,
+            count: counts?.all ?? 0,
             icon: ClipboardList,
             activeBorder: 'border-primary/30 bg-primary-soft/60 ring-1 ring-primary/30',
             iconColor: 'bg-primary-soft text-primary',
@@ -60,7 +74,7 @@ function ActionsQueuePage() {
             step: 'Step 1',
             title: 'Needs action',
             hint: 'Pick a car and propose a next step',
-            count: queue.data?.needs_action.length ?? 0,
+            count: counts?.needsAction ?? 0,
             icon: AlertCircle,
             activeBorder: 'border-critical-border bg-critical-soft/45 ring-1 ring-critical/30',
             iconColor: 'bg-critical-soft text-critical',
@@ -70,7 +84,7 @@ function ActionsQueuePage() {
             step: 'Step 2',
             title: 'Proposed',
             hint: 'Review proposal, then approve or cancel',
-            count: queue.data?.proposed.length ?? 0,
+            count: counts?.proposed ?? 0,
             icon: Clock,
             activeBorder: 'border-warning-border bg-warning-soft/50 ring-1 ring-warning/30',
             iconColor: 'bg-warning-soft text-warning',
@@ -80,7 +94,7 @@ function ActionsQueuePage() {
             step: 'Step 3',
             title: 'Approved',
             hint: 'Complete the work and mark it done',
-            count: queue.data?.approved.length ?? 0,
+            count: counts?.approved ?? 0,
             icon: ClipboardCheck,
             activeBorder: 'border-info-border bg-info-soft/50 ring-1 ring-info/30',
             iconColor: 'bg-info-soft text-info',
@@ -200,7 +214,7 @@ function ActionsQueuePage() {
                             : 'Switch stages above or inspect another dealership to see more items.'
                     }
                     action={
-                        activeTab !== 'all' && (queue.data?.all.length ?? 0) > 0 ? (
+                        activeTab !== 'all' && (counts?.all ?? 0) > 0 ? (
                             <Button variant="secondary" size="sm" onClick={() => selectTab('all')}>
                                 View all aging vehicles
                             </Button>
@@ -339,6 +353,18 @@ function ActionsQueuePage() {
                             </div>
                         );
                     })}
+                </div>
+            )}
+
+            {queue.data && queue.data.vehicles.totalPages > 1 && (
+                <div className="overflow-hidden rounded-2xl border border-border bg-surface">
+                    <VehicleTablePagination
+                        page={queue.data.vehicles.page}
+                        pageSize={queue.data.vehicles.pageSize}
+                        totalItems={queue.data.vehicles.totalItems}
+                        totalPages={queue.data.vehicles.totalPages}
+                        onPageChange={selectPage}
+                    />
                 </div>
             )}
 

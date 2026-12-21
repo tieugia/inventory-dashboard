@@ -8,6 +8,7 @@ import {
 import {
     toApiVehicleQuery,
     type NormalizedVehicleSearchParams,
+    type QueueStage,
 } from '@/features/inventory/model/inventory.schemas';
 import { queryKeys } from '@/shared/api/query-keys';
 
@@ -37,10 +38,12 @@ export function useVehicleDetailQuery(vehicleId: number | null) {
     });
 }
 
-export function useActionQueueQuery(dealershipId: number | null) {
+export function useActionQueueQuery(dealershipId: number | null, stage: QueueStage, page: number) {
     return useQuery({
-        queryKey: queryKeys.inventory.actionQueue(dealershipId ?? -1),
-        queryFn: ({ signal }) => getActionQueue(dealershipId as number, signal),
+        queryKey: queryKeys.inventory.actionQueue(dealershipId ?? -1, stage, page),
+        queryFn: ({ signal }) => getActionQueue(dealershipId as number, stage, page, signal),
         enabled: dealershipId !== null,
+        // Keep the current page on screen while the next one loads.
+        placeholderData: keepPreviousData,
     });
 }

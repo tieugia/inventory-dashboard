@@ -2,36 +2,37 @@ import { http, HttpResponse } from 'msw';
 import { expect, it } from 'vitest';
 import { buildVehicle } from '@/test/fixtures';
 import { server } from '@/test/server';
-import { getActionQueue } from './inventory.api';
+import { ACTION_QUEUE_PAGE_SIZE, getActionQueue } from './inventory.api';
 
-it('includes the 101st vehicle in both the priority order and the approved tab', async () => {
-    const vehicles = Array.from({ length: 101 }, (_, index) =>
-        buildVehicle({
-            id: index + 1,
-            priorityScore: index,
-            openAction:
-                index === 100
-                    ? { id: 1, type: 'promotion', status: 'approved', version: 2, createdBy: 'lan.nguyen' }
-                    : null,
-        }),
-    );
+it('asks the server for one stage and one page of the queue, and takes the stage counts from it', async () => {
+    const requests: URLSearchParams[] = [];
     server.use(
-        http.get('/api/v1/dealerships/1/vehicles', ({ request }) => {
-            const params = new URL(request.url).searchParams;
-            const page = Number(params.get('page'));
-            const pageSize = Number(params.get('pageSize'));
+        http.get('/api/v1/dealerships/1/action-queue', ({ request }) => {
+            const query = new URL(request.url).searchParams;
+            requests.push(query);
             return HttpResponse.json({
-                items: vehicles.slice((page - 1) * pageSize, page * pageSize),
-                page,
-                pageSize,
-                totalPages: 2,
-                totalItems: vehicles.length,
+                stage: query.get('stage'),
+                vehicles: {
+                    items: [buildVehicle({ id: 101 })],
+                    page: Number(query.get('page')),
+                    pageSize: Number(query.get('pageSize')),
+                    totalItems: 101,
+                    totalPages: 5,
+                },
+                counts: { all: 101, needsAction: 100, proposed: 0, approved: 1 },
             });
         }),
     );
-    const queue = await getActionQueue(1);
-    expect(queue.all).toHaveLength(101);
-    expect(queue.all[0]?.id).toBe(101);
-    expect(queue.approved.map((v) => v.id)).toEqual([101]);
-    expect(queue.needs_action).toHaveLength(100);
+
+    const queue = await getActionQueue(1, 'needs_action', 5);
+
+    expect(Object.fromEntries(requests[0] ?? [])).toEqual({
+        stage: 'needs_action',
+        page: '5',
+        pageSize: String(ACTION_QUEUE_PAGE_SIZE),
+    });
+    // No vehicle is fetched just to be counted or sorted in the browser.
+    expect(requests).toHaveLength(1);
+    expect(queue.counts).toEqual({ all: 101, needsAction: 100, proposed: 0, approved: 1 });
+    expect(queue.vehicles.items.map((vehicle) => vehicle.id)).toEqual([101]);
 });

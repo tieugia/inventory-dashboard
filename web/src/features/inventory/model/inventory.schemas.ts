@@ -168,6 +168,22 @@ export const PagedVehiclesSchema = z.object({
 });
 export type PagedVehiclesDto = z.infer<typeof PagedVehiclesSchema>;
 
+export const QueueStageSchema = z.enum(['all', 'needs_action', 'proposed', 'approved']);
+export type QueueStage = z.infer<typeof QueueStageSchema>;
+
+/** One page of the aging vehicles at a stage, most urgent first, with the count at every stage. */
+export const ActionQueueSchema = z.object({
+    stage: QueueStageSchema,
+    vehicles: PagedVehiclesSchema,
+    counts: z.object({
+        all: z.number().int(),
+        needsAction: z.number().int(),
+        proposed: z.number().int(),
+        approved: z.number().int(),
+    }),
+});
+export type ActionQueueDto = z.infer<typeof ActionQueueSchema>;
+
 export const VehicleSearchParamsSchema = z.object({
     make: z.string().optional(),
     model: z.string().optional(),

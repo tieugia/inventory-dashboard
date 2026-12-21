@@ -188,7 +188,7 @@ The assignment leaves these points open. This is what the system assumes.
 
 ## Known limits and next steps
 
-- **Sorting by priority.** Sorting by stored fields (such as age) is paged in the database. Sorting by computed values (priority, holding cost) scores all matches first. The Action Queue loads vehicles in pages of 100 and sorts them in the browser, which is fine for demo-sized data. For large fleets, precompute scores in the database and index them.
+- **Sorting by priority.** Sorting by stored fields (such as age) is paged in the database. Sorting by computed values (priority, holding cost) scores all matches first. The Action Queue has its own endpoint (`GET /dealerships/{id}/action-queue`): the server scores only the aging vehicles, orders them, counts each stage and returns one page. Scores are still computed per request; for large fleets, precompute them in the database and index them.
 - **Single instance.** SQLite suits one API instance. More users writing at once would need a server database such as PostgreSQL.
 - **Real authentication.** The `X-User` header is for the demo only: anyone can send any name, so the rule that the proposer cannot approve is only as strong as that header. A real deployment needs verified logins, roles (who may propose, who may approve) and checks that a user can only see their own dealerships.
 - **Vehicle changes are not versioned.** Actions use a version check, but a vehicle does not. Two completed actions cannot overlap on one vehicle because it can only have one open action, but an import that edits a vehicle at the same moment could.

@@ -27,6 +27,7 @@ export function stubInventoryApi({
     vehicles = [],
 }: StubOptions = {}) {
     const vehicleSearches: { dealershipId: number; query: URLSearchParams }[] = [];
+    const queueRequests: URLSearchParams[] = [];
 
     server.use(
         http.get(`${API}/dealerships`, () => HttpResponse.json(dealerships)),
@@ -38,9 +39,39 @@ export function stubInventoryApi({
             vehicleSearches.push({ dealershipId: Number(params.dealershipId), query });
             return HttpResponse.json(typeof vehicles === 'function' ? vehicles(query) : buildPage(vehicles));
         }),
+        // The queue endpoint does on the server what the list of vehicles implies: stage counts, stage filter, paging.
+        http.get(`${API}/dealerships/:dealershipId/action-queue`, ({ request }) => {
+            const query = new URL(request.url).searchParams;
+            const all = typeof vehicles === 'function' ? vehicles(new URLSearchParams()).items : vehicles;
+            const stageOf = (vehicle: VehicleSummaryDto) =>
+                vehicle.openAction?.status === 'proposed' || vehicle.openAction?.status === 'approved'
+                    ? vehicle.openAction.status
+                    : 'needs_action';
+            const stage = query.get('stage') ?? 'all';
+            const atStage = stage === 'all' ? all : all.filter((vehicle) => stageOf(vehicle) === stage);
+            const page = Number(query.get('page') ?? 1);
+            const pageSize = Number(query.get('pageSize') ?? 25);
+            queueRequests.push(query);
+            return HttpResponse.json({
+                stage,
+                vehicles: {
+                    items: atStage.slice((page - 1) * pageSize, page * pageSize),
+                    page,
+                    pageSize,
+                    totalItems: atStage.length,
+                    totalPages: Math.ceil(atStage.length / pageSize),
+                },
+                counts: {
+                    all: all.length,
+                    needsAction: all.filter((vehicle) => stageOf(vehicle) === 'needs_action').length,
+                    proposed: all.filter((vehicle) => stageOf(vehicle) === 'proposed').length,
+                    approved: all.filter((vehicle) => stageOf(vehicle) === 'approved').length,
+                },
+            });
+        }),
     );
 
-    return { vehicleSearches };
+    return { vehicleSearches, queueRequests };
 }
 
 export function stubServerError(path: string) {

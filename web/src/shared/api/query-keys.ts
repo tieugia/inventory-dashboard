@@ -5,7 +5,8 @@ export const queryKeys = {
     },
     inventory: {
         all: ['inventory'] as const,
-        actionQueue: (dealershipId: number) => ['inventory', 'action-queue', dealershipId] as const,
+        actionQueue: (dealershipId: number, stage: string, page: number) =>
+            ['inventory', 'action-queue', dealershipId, stage, page] as const,
         summary: (dealershipId: number) => ['inventory', 'summary', dealershipId] as const,
         vehicles: (dealershipId: number, params: Record<string, unknown>) =>
             ['inventory', 'vehicles', dealershipId, params] as const,
