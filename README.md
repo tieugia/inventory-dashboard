@@ -163,8 +163,8 @@ Two of the fixes were also wrong in their first form, and were corrected before 
 **How I verified its work**
 
 - The build treats warnings as errors.
-- 202 backend tests: unit tests for the domain rules, integration tests against a real SQLite database (including two users acting at once), and architecture tests that fail if a layer depends on the wrong project.
-- 38 UI tests with stubbed HTTP responses, and 4 end-to-end tests that run a real browser against the real API.
+- 215 backend tests: unit tests for the domain rules, integration tests against a real SQLite database (including two users acting at once), and architecture tests that fail if a layer depends on the wrong project.
+- 40 UI tests with stubbed HTTP responses, and 4 end-to-end tests that run a real browser against the real API.
 - A CI pipeline runs all of this on every push, then builds the container images.
 - I read every change before accepting it and ran the application by hand for the main workflow.
 

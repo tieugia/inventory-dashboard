@@ -172,6 +172,8 @@ The assignment leaves these points open. This is what the system assumes.
 
 - **Daily cost** of a vehicle in stock is floorplan interest plus price erosion. Interest is cost price × the dealership's yearly rate ÷ 365 and is really paid. Price erosion is list price × 1% ÷ 15 days: an estimate read from the price ladder the suggestions already use, so the cost and the suggested price cut tell the same story. It is not a depreciation model. Insurance, lot cost and manufacturer floorplan assistance are not included. A vehicle that has left the lot costs nothing.
 - **Price erosion counts only for the days ahead.** It is not taken off the margin for days already passed, because the list price has not been cut yet; doing so would count the same loss twice.
+- **Hold ordering** marks a model with more than 90 days of supply at this dealership, or no sales in 90 days. It uses the same 90-day line as the transfer rule; a real deployment would set this target per dealership.
+- **Days aging with no action** counts from the day a vehicle passed the aging threshold while no action is open on it. An earlier action that was cancelled or completed does not reset the count.
 - **Margin** is list price minus cost price. The real sale price is usually lower than the list price, and manufacturer incentives or holdback are not included. "Net margin left" is gross margin minus floorplan interest paid so far, and is an estimate for the same reasons.
 - The wholesale rule looks **30 days** ahead. This is a fixed number, not a forecast per model.
 - The **wholesale price** is not modelled. The system says when retail no longer pays, not what the auction will pay.
