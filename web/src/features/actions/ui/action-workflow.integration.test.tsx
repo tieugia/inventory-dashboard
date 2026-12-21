@@ -85,6 +85,17 @@ describe('VehicleDetailSheet action workflow', () => {
         expect(state.action?.status).toBe('approved');
     });
 
+    it('shows what the suggested action is expected to change, next to why it is suggested', async () => {
+        stubActionApi();
+        renderWithProviders(<VehicleDetailSheet vehicleId={VEHICLE_ID} onClose={() => undefined} />);
+
+        expect(await screen.findByText('Expected impact')).toBeInTheDocument();
+        expect(
+            screen.getByText('Gives up $1,000 of margin and leaves $2,500 at the new price.'),
+        ).toBeInTheDocument();
+        expect(screen.getByText('Why we suggest this')).toBeInTheDocument();
+    });
+
     it('refreshes to the latest version after a 412 stale ETag conflict', async () => {
         const state = stubActionApi();
         renderWithProviders(<VehicleDetailSheet vehicleId={VEHICLE_ID} onClose={() => undefined} />);

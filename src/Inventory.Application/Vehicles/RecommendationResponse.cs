@@ -4,6 +4,7 @@ public sealed record RecommendationResponse(
     ActionType Type,
     string Instruction,
     string Rationale,
+    string ExpectedImpact,
     decimal? TargetPrice,
     int? TargetDealershipId,
     string? TargetDealershipName);

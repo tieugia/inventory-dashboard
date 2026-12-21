@@ -9,6 +9,7 @@ export interface RecommendationViewModel {
     type: ActionType;
     instruction: string;
     rationale: string;
+    expectedImpact: string;
     targetPrice: number | null;
     targetDealershipId: number | null;
     targetDealershipName: string | null;
@@ -67,6 +68,13 @@ export function RecommendationCard({
             <p className="mt-3 rounded-xl border-l-4 border-primary bg-primary-soft px-3.5 py-2.5 text-sm leading-relaxed text-foreground">
                 <span className="font-semibold">Do this:</span> {recommendation.instruction}
             </p>
+
+            <div className="mt-2 rounded-xl border border-border/70 bg-surface/80 px-3.5 py-2.5">
+                <p className="text-[11px] font-semibold text-foreground">Expected impact</p>
+                <p className="tabular mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                    {recommendation.expectedImpact}
+                </p>
+            </div>
 
             <div className="mt-2 rounded-xl border border-border/70 bg-surface/80 px-3.5 py-2.5">
                 <p className="text-[11px] font-semibold text-foreground">Why we suggest this</p>

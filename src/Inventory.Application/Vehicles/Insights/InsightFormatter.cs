@@ -40,6 +40,7 @@ public static class InsightFormatter
             recommendation.Type,
             FormatInstruction(insight)!,
             rationale,
+            FormatExpectedImpact(vehicle, insight, recommendation, transfer),
             recommendation.TargetPrice,
             recommendation.TargetDealershipId,
             transfer?.DealershipName);
@@ -61,6 +62,30 @@ public static class InsightFormatter
                 $"Cut the price {FormatPercent(recommendation.ReductionPercentage!.Value)}% to ${MoneyFormat.Whole(recommendation.TargetPrice!.Value)}.",
             _ => throw new ArgumentOutOfRangeException(nameof(insight), recommendation.Reason, "Unknown recommendation reason."),
         };
+    }
+
+    /// <summary>What the suggested action is expected to change, in numbers, and what the estimate leaves out.</summary>
+    private static string FormatExpectedImpact(
+        Vehicle vehicle, VehicleInsight insight, Recommendation recommendation, TransferOption? transfer)
+    {
+        var dailyCost = MoneyFormat.Cents(insight.DailyHoldingCost);
+        switch (recommendation.Type)
+        {
+            case ActionType.PriceReduction:
+                var targetPrice = recommendation.TargetPrice!.Value;
+                var marginGivenUp = vehicle.ListPrice.Amount - targetPrice;
+                var marginAfterCut = targetPrice - vehicle.CostPrice.Amount;
+                return $"Gives up ${MoneyFormat.Whole(marginGivenUp)} of margin and leaves ${MoneyFormat.Whole(marginAfterCut)} at the new price. " +
+                       $"Selling stops ${dailyCost}/day of holding cost: about ${MoneyFormat.Whole(HoldingCostOverHorizon(insight))} more if it takes {ActionRecommender.RetailHorizonDays} days.";
+
+            case ActionType.Transfer:
+                return $"Days of supply for this unit: {FormatLocalSupply(insight)}, {FormatDays(transfer!.DaysSupplyAfterTransfer!.Value)} at {transfer.DealershipName} after it arrives. " +
+                       $"Until it sells it still costs ${dailyCost}/day. Transfer cost and time in transit are not modelled.";
+
+            default:
+                return $"Stops ${dailyCost}/day of holding cost and frees ${MoneyFormat.Whole(vehicle.CostPrice.Amount)} of floorplan credit. " +
+                       $"The wholesale price is not modelled: compare the auction offer with the cost price of ${MoneyFormat.Whole(vehicle.CostPrice.Amount)}.";
+        }
     }
 
     private static decimal RetailMarginAfterCut(Vehicle vehicle, Recommendation recommendation) =>

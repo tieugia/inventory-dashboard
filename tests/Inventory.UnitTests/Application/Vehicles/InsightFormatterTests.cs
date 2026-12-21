@@ -99,6 +99,9 @@ public class InsightFormatterTests
 
         Assert.Equal(ActionType.Wholesale, formatted!.Type);
         Assert.Equal("In stock 180 days (twice the 90-day threshold). Retail recovery is unlikely; wholesale to stop the interest.", formatted.Rationale);
+        Assert.Equal(
+            "Stops $8.22/day of holding cost and frees $30,000 of floorplan credit. The wholesale price is not modelled: compare the auction offer with the cost price of $30,000.",
+            formatted.ExpectedImpact);
         Assert.StartsWith("Wholesale now to stop $", formatted.Instruction);
         Assert.EndsWith("/day of interest after 180 days in stock.", formatted.Instruction);
     }
@@ -142,6 +145,9 @@ public class InsightFormatterTests
         Assert.Equal("Northside Motors", formatted.TargetDealershipName);
         Assert.Equal("Ford Ranger is slow at this dealership (150 days of supply here) but Northside Motors has 20 days of supply (9 sold in 90 days) and stays below 90 at 30 once this unit and the transfers already planned arrive.", formatted.Rationale);
         Assert.Equal("Transfer to Northside Motors: 20 days of supply there, 30 after this unit arrives (150 here).", formatted.Instruction);
+        Assert.Equal(
+            "Days of supply for this unit: 150 here, 30 at Northside Motors after it arrives. Until it sells it still costs $8.22/day. Transfer cost and time in transit are not modelled.",
+            formatted.ExpectedImpact);
     }
 
     [Fact]
@@ -172,5 +178,9 @@ public class InsightFormatterTests
         Assert.Equal("Reduce price by 4% to 31,650 to move the unit before more margin is lost.", formatted.Rationale);
         Assert.Equal("Cut the price 4% to $31,650.", formatted.Instruction);
         Assert.Equal(formatted.Instruction, InsightFormatter.FormatInstruction(insight));
+        // List 33,000 -> 31,650 gives up 1,350 and leaves 1,650 over the 30,000 cost; 8.22 a day is 247 in 30 days.
+        Assert.Equal(
+            "Gives up $1,350 of margin and leaves $1,650 at the new price. Selling stops $8.22/day of holding cost: about $247 more if it takes 30 days.",
+            formatted.ExpectedImpact);
     }
 }

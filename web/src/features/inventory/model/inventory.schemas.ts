@@ -133,6 +133,7 @@ export const RecommendationSchema = z.object({
     type: ActionTypeSchema,
     instruction: z.string(),
     rationale: z.string(),
+    expectedImpact: z.string(),
     targetPrice: z.number().nullable(),
     targetDealershipId: z.number().int().nullable(),
     targetDealershipName: z.string().nullable(),

@@ -134,6 +134,7 @@ export function buildVehicleDetail(vehicle: VehicleSummaryDto = buildVehicle()):
             type: 'price_reduction',
             instruction: 'Cut the price 4% to $26,500.',
             rationale: 'Slow model at this dealership; a price cut is the fastest exit.',
+            expectedImpact: 'Gives up $1,000 of margin and leaves $2,500 at the new price.',
             targetPrice: 26500,
             targetDealershipId: null,
             targetDealershipName: null,
