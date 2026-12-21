@@ -36,6 +36,7 @@ Two points about these rules:
 
 - **They look forward.** Rule 2 divides the margin still left (gross margin minus floorplan interest already paid) by the daily cost of waiting (interest plus price erosion). It is the same number of days the dashboard shows as "days of margin left", so the manager can see why the rule fired. The first version compared interest paid to date with the gross margin, which only looks back and almost never fired.
 - **A transfer needs room at the other end.** The receiving dealership must stay **below 90 days of supply** after the unit arrives, and at no more than half the sender's days of supply. Units with an open transfer to that dealership count as already there. Suggestions for one dealership are worked out together, oldest vehicle first, so each suggested transfer leaves less room for the next vehicle of the same model.
+- **The numbers are a versioned policy.** The 90 days of supply, the 3% / 1% / 15 days / 10% price ladder, the 30-day horizon and the score weights live in one policy record with a version (`InventoryPolicy`, today `2026-12.1`, the same for every dealership). Each suggestion returns the `policyVersion` it was made with, and an action stores it together with what the system suggested at that moment, so the history can answer which rules were behind a decision. Storing a different policy per dealership is the next step; the rules already read every number from the policy.
 
 ## Big picture
 
@@ -186,7 +187,9 @@ The assignment leaves these points open. This is what the system assumes.
 
 **Data**
 
-- "Real time" means every request reads the current data from the database. There is no API to receive or sell a vehicle: the demo data is seeded. A real system would receive `VehicleReceived` and `VehicleSold` events from the dealer management system.
+- "Real time" means every request reads the current data from the database. Stock changes arrive at `POST /api/v1/events`: a `vehicle_received` event adds a vehicle, a `vehicle_sold` event marks it sold and closes its open action with the reason on record. The dealer management system would send these; the demo data is seeded.
+- **Events are applied once.** Every event carries an `Idempotency-Key` header. The key is saved in the same transaction as the change, so a retry after a timeout returns the first outcome (`Idempotent-Replayed: true`) instead of adding a second vehicle. The same key with a different body is rejected (422), and a rejected event stores nothing, so it can be corrected and sent again.
+- **Action effectiveness** (`GET /dealerships/{id}/action-effectiveness`) reports two things: how often the action a manager logs is the kind the system suggested, and per action type how many were done and the average days from done to the retail sale. It describes what happened and does not prove the action caused the sale. An action is counted at the dealership that holds the vehicle now, so a completed transfer is counted at the store that received it. There is no screen for it yet.
 
 ## Known limits and next steps
 
@@ -194,5 +197,6 @@ The assignment leaves these points open. This is what the system assumes.
 - **Single instance.** SQLite suits one API instance. More users writing at once would need a server database such as PostgreSQL.
 - **Real authentication.** The `X-User` header is for the demo only: anyone can send any name, so the rule that the proposer cannot approve is only as strong as that header. A real deployment needs verified logins, roles (who may propose, who may approve) and checks that a user can only see their own dealerships.
 - **Vehicle changes are not versioned.** Actions use a version check, but a vehicle does not. Two completed actions cannot overlap on one vehicle because it can only have one open action, but an import that edits a vehicle at the same moment could.
+- **Events arrive over HTTP, one at a time.** There is no message queue, no batch import and no event for a changed price or a corrected stocked-on date. Events for one vehicle must arrive in order: a sale for a VIN that has not been received is answered with 404 and must be sent again.
 - **Trends over time.** The dashboard shows today's stock. A chart of aging stock over time needs a daily snapshot table, which does not exist yet.
 - **Transfer cost and wholesale price.** Both are needed to compare a transfer or an auction with a price cut in money, and both are missing (see Assumptions).
