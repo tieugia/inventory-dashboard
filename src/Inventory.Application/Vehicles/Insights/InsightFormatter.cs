@@ -56,7 +56,7 @@ public static class InsightFormatter
             RecommendationReason.MarginExhausted =>
                 $"Wholesale now: ${MoneyFormat.Whole(insight.HoldingCost)} of interest has used up the margin.",
             RecommendationReason.FasterElsewhere =>
-                $"Transfer to {insight.TransferOption!.DealershipName}, where this model sells in {FormatDays(insight.TransferOption.DaysSupply!.Value)} days of supply ({FormatLocalSupply(insight)}).",
+                $"Transfer to {insight.TransferOption!.DealershipName}: {FormatDays(insight.TransferOption.DaysSupply!.Value)} days of supply there, {FormatDays(insight.TransferOption.DaysSupplyAfterTransfer!.Value)} after this unit arrives ({FormatLocalSupply(insight)}).",
             RecommendationReason.PriceReduction =>
                 $"Cut the price {FormatPercent(recommendation.ReductionPercentage!.Value)}% to ${MoneyFormat.Whole(recommendation.TargetPrice!.Value)}.",
             _ => throw new ArgumentOutOfRangeException(nameof(insight), recommendation.Reason, "Unknown recommendation reason."),
@@ -117,6 +117,6 @@ public static class InsightFormatter
         var localSupplyDescription = insight.ModelDaysSupply is null
             ? "no sales here in 90 days"
             : $"{insight.ModelDaysSupply.Value.ToString("0.#", InvariantCulture)} days of supply here";
-        return $"{vehicle.Make} {vehicle.Model} is slow at this dealership ({localSupplyDescription}) but {transfer.DealershipName} has {transfer.DaysSupply!.Value.ToString("0.#", InvariantCulture)} days of supply ({transfer.SoldLast90Days} sold in 90 days).";
+        return $"{vehicle.Make} {vehicle.Model} is slow at this dealership ({localSupplyDescription}) but {transfer.DealershipName} has {FormatDays(transfer.DaysSupply!.Value)} days of supply ({transfer.SoldLast90Days} sold in 90 days) and stays below {FormatDays(ActionRecommender.SlowDaysSupply)} at {FormatDays(transfer.DaysSupplyAfterTransfer!.Value)} once this unit and the transfers already planned arrive.";
     }
 }

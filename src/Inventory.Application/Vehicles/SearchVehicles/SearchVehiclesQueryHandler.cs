@@ -25,20 +25,22 @@ public sealed class SearchVehiclesQueryHandler(
         var salesStats = await inventoryReads.GetModelStatsAsync(today.AddDays(-ModelStatsIndex.WindowDays), cancellationToken);
         var allDealerships = await inventoryReads.ListDealershipsAsync(cancellationToken);
         var modelStatsIndex = new ModelStatsIndex(salesStats, allDealerships);
+        var dealershipStock = await inventoryReads.ListVehiclesAsync(new VehicleFilter(dealershipId), cancellationToken);
+        var insights = DealershipInsights.Build(dealershipStock, dealership, today, modelStatsIndex);
         var offset = (page - 1) * pageSize;
 
         if (sort.Stored is { } storedSort)
         {
             var searchPage = await inventoryReads.SearchVehiclesAsync(filter, storedSort, offset, pageSize, cancellationToken);
             var summaries = searchPage.Items
-                .Select(record => VehicleMapper.ToSummaryResponse(record, InsightCalculator.For(record, dealership, today, modelStatsIndex)))
+                .Select(record => VehicleMapper.ToSummaryResponse(record, insights.For(record)))
                 .ToList();
             return new PagedResult<VehicleSummaryResponse>(summaries, page, pageSize, searchPage.Total);
         }
 
         var matchingRecords = await inventoryReads.ListVehiclesAsync(filter, cancellationToken);
         var scoredVehicles = matchingRecords
-            .Select(record => new ScoredVehicle(record, InsightCalculator.For(record, dealership, today, modelStatsIndex)))
+            .Select(record => new ScoredVehicle(record, insights.For(record)))
             .ToList();
 
         var orderedVehicles = OrderScoredVehicles(scoredVehicles, sort);

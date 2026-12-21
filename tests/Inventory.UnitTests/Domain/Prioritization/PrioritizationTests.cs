@@ -124,9 +124,19 @@ public class ActionRecommenderTests
     [Fact]
     public void Price_reduction_when_no_other_dealership_is_clearly_faster()
     {
-        var notMuchFaster = FastStore with { DaysSupply = 100m };
+        var notMuchFaster = FastStore with { DaysSupplyAfterTransfer = 80m };
         Assert.Equal(ActionType.PriceReduction, ActionRecommender.Recommend(Facts(supply: 150m), notMuchFaster)!.Type);
         Assert.Equal(ActionType.PriceReduction, ActionRecommender.Recommend(Facts(supply: 150m), null)!.Type);
+    }
+
+    [Theory]
+    [InlineData(89.9, ActionType.Transfer)]
+    [InlineData(90.0, ActionType.PriceReduction)] // at the slow line the receiver has no room left
+    [InlineData(120.0, ActionType.PriceReduction)]
+    public void Transfer_only_while_the_receiving_dealership_stays_below_the_slow_line(double supplyAfterTransfer, ActionType expected)
+    {
+        var receiver = new TransferCandidate(2, (decimal)supplyAfterTransfer);
+        Assert.Equal(expected, ActionRecommender.Recommend(Facts(supply: null), receiver)!.Type);
     }
 
     [Fact]

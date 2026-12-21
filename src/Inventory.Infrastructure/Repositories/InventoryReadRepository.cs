@@ -59,8 +59,31 @@ internal sealed class InventoryReadRepository(InventoryDbContext dbContext) : II
                 group.Count(vehicle => vehicle.Status == VehicleStatus.Sold)))
             .ToListAsync(cancellationToken);
 
-        return rows;
+        var inboundTransfers = await (
+                from action in dbContext.VehicleActions.AsNoTracking()
+                join vehicle in dbContext.Vehicles.AsNoTracking() on action.VehicleId equals vehicle.Id
+                where action.Type == ActionType.Transfer
+                      && (action.Status == ActionStatus.Proposed || action.Status == ActionStatus.Approved)
+                      && action.TargetDealershipId != null
+                      && vehicle.Status == VehicleStatus.InStock
+                select new { action.TargetDealershipId, vehicle.Make, vehicle.Model })
+            .ToListAsync(cancellationToken);
+
+        if (inboundTransfers.Count == 0) return rows;
+
+        var inboundByModel = inboundTransfers
+            .GroupBy(transfer => ModelKey(transfer.TargetDealershipId!.Value, transfer.Make, transfer.Model))
+            .ToDictionary(group => group.Key, group => group.Count());
+
+        return rows
+            .Select(stats => inboundByModel.TryGetValue(ModelKey(stats.DealershipId, stats.Make, stats.Model), out var units)
+                ? stats with { InboundTransfers = units }
+                : stats)
+            .ToList();
     }
+
+    private static (DealershipId, string, string) ModelKey(DealershipId dealershipId, string make, string model) =>
+        (dealershipId, make.Trim().ToUpperInvariant(), model.Trim().ToUpperInvariant());
 
     private static IQueryable<Vehicle> ApplyFilter(IQueryable<Vehicle> query, VehicleFilter filter)
     {

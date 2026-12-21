@@ -21,7 +21,7 @@ public static class ActionRecommender
             return new(ActionType.Wholesale, RecommendationReason.MarginExhausted);
 
         var isSlowHere = facts.ModelDaysSupply is null || facts.ModelDaysSupply > SlowDaysSupply;
-        if (isSlowHere && bestElsewhere is not null && SellsMuchFaster(bestElsewhere, facts.ModelDaysSupply))
+        if (isSlowHere && bestElsewhere is not null && HasRoomAndSellsMuchFaster(bestElsewhere, facts.ModelDaysSupply))
             return new(ActionType.Transfer, RecommendationReason.FasterElsewhere, TargetDealershipId: bestElsewhere.DealershipId);
 
         var reductionPercentage = SuggestedReduction(facts.AgeDays, facts.ThresholdDays);
@@ -35,8 +35,12 @@ public static class ActionRecommender
         return Math.Min(MaxReduction, BaseReduction + stepsPastThreshold * StepReduction);
     }
 
-    private static bool SellsMuchFaster(TransferCandidate candidate, decimal? localDaysSupply) =>
-        candidate.DaysSupply is not null && (localDaysSupply is null || candidate.DaysSupply <= localDaysSupply / 2);
+    // The receiving dealership must still be below the slow line after it takes the unit,
+    // otherwise the transfer only moves the aging problem somewhere else.
+    private static bool HasRoomAndSellsMuchFaster(TransferCandidate candidate, decimal? localDaysSupply) =>
+        candidate.DaysSupplyAfterTransfer is { } supplyAfterTransfer
+        && supplyAfterTransfer < SlowDaysSupply
+        && (localDaysSupply is null || supplyAfterTransfer <= localDaysSupply / 2);
 
     private static decimal RoundDownToStep(decimal value, decimal step) =>
         Math.Floor(value / step) * step;

@@ -2,7 +2,10 @@ using Inventory.Application.Abstractions.Persistence;
 
 namespace Inventory.Application.Vehicles.Insights;
 
-public sealed record TransferOption(int DealershipId, string DealershipName, decimal? DaysSupply, int SoldLast90Days);
+/// <param name="DaysSupply">Days of supply at the target dealership today.</param>
+/// <param name="DaysSupplyAfterTransfer">Days of supply there once this unit and the units already heading there arrive.</param>
+public sealed record TransferOption(
+    int DealershipId, string DealershipName, decimal? DaysSupply, int SoldLast90Days, decimal? DaysSupplyAfterTransfer);
 
 public sealed class ModelStatsIndex
 {
@@ -10,6 +13,7 @@ public sealed class ModelStatsIndex
 
     private readonly Dictionary<DealershipModelKey, ModelSalesStats> _statsByKey;
     private readonly IReadOnlyDictionary<DealershipId, Dealership> _dealershipsById;
+    private readonly Dictionary<DealershipModelKey, int> _reservedUnits = [];
 
     public ModelStatsIndex(IEnumerable<ModelSalesStats> stats, IEnumerable<Dealership> dealerships)
     {
@@ -26,25 +30,45 @@ public sealed class ModelStatsIndex
         return modelStats is null ? null : Aging.DaysSupply(modelStats.InStock, modelStats.SoldInWindow, WindowDays);
     }
 
+    /// <summary>
+    /// The other dealership that would have the lowest days of supply for this model after taking one more unit.
+    /// Units with an open transfer there, and units reserved with <see cref="ReserveTransferSlot"/>, count as arrived.
+    /// </summary>
     public TransferOption? BestElsewhere(DealershipId dealershipId, string make, string model)
     {
         var normalizedMake = NormalizeKey(make);
         var normalizedModel = NormalizeKey(model);
 
-        return _statsByKey.Values
-            .Where(stats => stats.DealershipId != dealershipId
-                            && NormalizeKey(stats.Make) == normalizedMake
-                            && NormalizeKey(stats.Model) == normalizedModel)
-            .Select(stats => new ModelSupplyCandidate(stats, Aging.DaysSupply(stats.InStock, stats.SoldInWindow, WindowDays)))
-            .Where(candidate => candidate.DaysSupply is not null && _dealershipsById.ContainsKey(candidate.Stats.DealershipId))
-            .OrderBy(candidate => candidate.DaysSupply)
+        return _statsByKey
+            .Where(entry => entry.Key.DealershipId != dealershipId
+                            && entry.Key.Make == normalizedMake
+                            && entry.Key.Model == normalizedModel
+                            && _dealershipsById.ContainsKey(entry.Key.DealershipId))
+            .Select(entry => new ModelSupplyCandidate(
+                entry.Value,
+                Aging.DaysSupply(entry.Value.InStock, entry.Value.SoldInWindow, WindowDays),
+                Aging.DaysSupply(UnitsAfterTransfer(entry.Key, entry.Value), entry.Value.SoldInWindow, WindowDays)))
+            .Where(candidate => candidate.DaysSupplyAfterTransfer is not null)
+            .OrderBy(candidate => candidate.DaysSupplyAfterTransfer)
+            .ThenBy(candidate => candidate.Stats.DealershipId.Value)
             .Select(candidate => new TransferOption(
                 candidate.Stats.DealershipId.Value,
                 _dealershipsById[candidate.Stats.DealershipId].Name,
                 candidate.DaysSupply,
-                candidate.Stats.SoldInWindow))
+                candidate.Stats.SoldInWindow,
+                candidate.DaysSupplyAfterTransfer))
             .FirstOrDefault();
     }
+
+    /// <summary>Counts one more unit of the model as heading to the dealership, so the next vehicle sees less room there.</summary>
+    public void ReserveTransferSlot(DealershipId targetDealershipId, string make, string model)
+    {
+        var key = DealershipModelKey.Create(targetDealershipId, make, model);
+        _reservedUnits[key] = _reservedUnits.GetValueOrDefault(key) + 1;
+    }
+
+    private int UnitsAfterTransfer(DealershipModelKey key, ModelSalesStats stats) =>
+        stats.InStock + stats.InboundTransfers + _reservedUnits.GetValueOrDefault(key) + 1;
 
     private static string NormalizeKey(string text) => text.Trim().ToUpperInvariant();
 
@@ -54,5 +78,5 @@ public sealed class ModelStatsIndex
             new(dealershipId, NormalizeKey(make), NormalizeKey(model));
     }
 
-    private sealed record ModelSupplyCandidate(ModelSalesStats Stats, decimal? DaysSupply);
+    private sealed record ModelSupplyCandidate(ModelSalesStats Stats, decimal? DaysSupply, decimal? DaysSupplyAfterTransfer);
 }

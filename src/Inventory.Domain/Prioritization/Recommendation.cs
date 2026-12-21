@@ -10,7 +10,11 @@ public enum RecommendationReason
     PriceReduction,
 }
 
-public sealed record TransferCandidate(int DealershipId, decimal? DaysSupply);
+/// <summary>
+/// Another dealership that could take the vehicle. <see cref="DaysSupplyAfterTransfer"/> is its days of supply
+/// for the model once this unit, and every unit already on its way there, has arrived.
+/// </summary>
+public sealed record TransferCandidate(int DealershipId, decimal? DaysSupplyAfterTransfer);
 
 public sealed record Recommendation(
     ActionType Type,

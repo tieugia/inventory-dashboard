@@ -199,6 +199,26 @@ public class ActionWorkflowTests : IntegrationTestBase
     }
 
     [Fact]
+    public async Task An_open_transfer_counts_as_inbound_stock_at_the_target_until_it_is_closed()
+    {
+        async Task<int> InboundX3Async()
+        {
+            await using var scope = App.Services.CreateAsyncScope();
+            var stats = await scope.ServiceProvider.GetRequiredService<IInventoryReadRepository>()
+                .GetModelStatsAsync(TestApp.Today.AddDays(-90), default);
+            return stats.Single(item => item.DealershipId == new DealershipId(Data.OtherDealerId) && item.Model == "X3").InboundTransfers;
+        }
+
+        Assert.Equal(0, await InboundX3Async());
+
+        var (_, action) = await ProposeAsync(Data.Age120, new { type = "transfer", targetDealershipId = Data.OtherDealerId });
+        Assert.Equal(1, await InboundX3Async());
+
+        await PatchAsync(action!.Id, new { status = "cancelled" }, "\"1\"");
+        Assert.Equal(0, await InboundX3Async());
+    }
+
+    [Fact]
     public async Task A_transfer_without_a_target_cannot_be_completed_and_stays_approved()
     {
         var (_, action) = await ProposeAsync(Data.Age120, new { type = "transfer" });

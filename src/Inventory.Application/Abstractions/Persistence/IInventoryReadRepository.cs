@@ -36,4 +36,6 @@ public sealed record OpenActionRef(ActionId Id, ActionType Type, ActionStatus St
 
 public sealed record VehicleRecord(Vehicle Vehicle, OpenActionRef? OpenAction);
 
-public sealed record ModelSalesStats(DealershipId DealershipId, string Make, string Model, int InStock, int SoldInWindow);
+/// <param name="InboundTransfers">Units of this model with an open (proposed or approved) transfer to this dealership.</param>
+public sealed record ModelSalesStats(
+    DealershipId DealershipId, string Make, string Model, int InStock, int SoldInWindow, int InboundTransfers = 0);

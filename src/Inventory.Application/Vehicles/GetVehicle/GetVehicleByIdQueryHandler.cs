@@ -23,7 +23,8 @@ public sealed class GetVehicleByIdQueryHandler(
         var salesStats = await inventoryReads.GetModelStatsAsync(today.AddDays(-ModelStatsIndex.WindowDays), cancellationToken);
         var allDealerships = await inventoryReads.ListDealershipsAsync(cancellationToken);
         var modelStatsIndex = new ModelStatsIndex(salesStats, allDealerships);
-        var insight = InsightCalculator.For(record, dealership, today, modelStatsIndex);
+        var dealershipStock = await inventoryReads.ListVehiclesAsync(new VehicleFilter(dealership.Id), cancellationToken);
+        var insight = DealershipInsights.Build(dealershipStock, dealership, today, modelStatsIndex).For(record);
         var vehicle = record.Vehicle;
 
         return new VehicleDetailResponse(

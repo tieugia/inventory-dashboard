@@ -30,7 +30,7 @@ public static class InsightCalculator
         {
             transferOption = modelStatsIndex.BestElsewhere(dealership.Id, vehicle.Make, vehicle.Model);
             var candidate = transferOption is { } option
-                ? new TransferCandidate(option.DealershipId, option.DaysSupply)
+                ? new TransferCandidate(option.DealershipId, option.DaysSupplyAfterTransfer)
                 : null;
             recommendation = ActionRecommender.Recommend(facts, candidate);
         }

@@ -117,7 +117,7 @@ public class InsightFormatterTests
     [Fact]
     public void Formats_transfer_recommendation_with_destination_dealership_name()
     {
-        var transfer = new TransferOption(2, "Northside Motors", 20m, 9);
+        var transfer = new TransferOption(2, "Northside Motors", 20m, 9, 30m);
         var insight = Insight(
             daysSupply: 150m,
             recommendation: new Recommendation(ActionType.Transfer, RecommendationReason.FasterElsewhere, TargetDealershipId: 2),
@@ -128,14 +128,14 @@ public class InsightFormatterTests
         Assert.Equal(ActionType.Transfer, formatted!.Type);
         Assert.Equal(2, formatted.TargetDealershipId);
         Assert.Equal("Northside Motors", formatted.TargetDealershipName);
-        Assert.Equal("Ford Ranger is slow at this dealership (150 days of supply here) but Northside Motors has 20 days of supply (9 sold in 90 days).", formatted.Rationale);
-        Assert.Equal("Transfer to Northside Motors, where this model sells in 20 days of supply (150 here).", formatted.Instruction);
+        Assert.Equal("Ford Ranger is slow at this dealership (150 days of supply here) but Northside Motors has 20 days of supply (9 sold in 90 days) and stays below 90 at 30 once this unit and the transfers already planned arrive.", formatted.Rationale);
+        Assert.Equal("Transfer to Northside Motors: 20 days of supply there, 30 after this unit arrives (150 here).", formatted.Instruction);
     }
 
     [Fact]
     public void Formats_transfer_recommendation_when_no_local_sales()
     {
-        var transfer = new TransferOption(2, "Northside Motors", 20m, 9);
+        var transfer = new TransferOption(2, "Northside Motors", 20m, 9, 30m);
         var insight = Insight(
             daysSupply: null,
             recommendation: new Recommendation(ActionType.Transfer, RecommendationReason.FasterElsewhere, TargetDealershipId: 2),
