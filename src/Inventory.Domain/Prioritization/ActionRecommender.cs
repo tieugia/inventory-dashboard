@@ -1,4 +1,5 @@
 using Inventory.Domain.Actions;
+using Inventory.Domain.Vehicles;
 
 namespace Inventory.Domain.Prioritization;
 
@@ -6,11 +7,11 @@ public static class ActionRecommender
 {
     public const decimal SlowDaysSupply = 90m;
     public const decimal BaseReduction = 0.03m;
-    public const decimal StepReduction = 0.01m;
-    public const int StepDays = 15;
+    public const decimal StepReduction = Aging.PriceStepReduction;
+    public const int StepDays = Aging.PriceStepDays;
     public const decimal MaxReduction = 0.10m;
 
-    /// <summary>How far ahead the retail path is costed: the price cut is assumed to sell the vehicle within this many days.</summary>
+    /// <summary>Wholesale when the daily cost will have used up the remaining margin within this many days.</summary>
     public const int RetailHorizonDays = 30;
 
     public static Recommendation? Recommend(VehicleFacts facts, TransferCandidate? bestElsewhere)
@@ -20,27 +21,25 @@ public static class ActionRecommender
         if (facts.AgeDays >= 2 * facts.ThresholdDays)
             return new(ActionType.Wholesale, RecommendationReason.PastDoubleThreshold);
 
-        // Looks forward only. Holding cost already paid is sunk and plays no part:
-        // the question is whether selling retail from today can still earn anything.
+        // Looks forward: at today's daily cost (interest plus price erosion), is the margin that is
+        // still left gone within a month? Then one more month of trying to sell retail earns nothing.
         var reductionPercentage = SuggestedReduction(facts.AgeDays, facts.ThresholdDays);
         var targetPrice = Math.Max(facts.CostPrice, RoundDownToStep(facts.ListPrice * (1 - reductionPercentage), 50m));
-        var holdingCostOverHorizon = facts.DailyHoldingCost * RetailHorizonDays;
         var retailNoLongerPays = new Recommendation(
             ActionType.Wholesale,
             RecommendationReason.RetailNoLongerPays,
             ReductionPercentage: reductionPercentage,
             RetailPriceAfterCut: targetPrice);
 
-        // Even at today's list price the next month of holding cost takes the whole margin.
-        if (facts.GrossMargin <= holdingCostOverHorizon)
+        if (Aging.DaysUntilMarginGone(facts.NetMargin, facts.DailyCost) is { } daysLeft && daysLeft <= RetailHorizonDays)
             return retailNoLongerPays;
 
         var isSlowHere = facts.ModelDaysSupply is null || facts.ModelDaysSupply > SlowDaysSupply;
         if (isSlowHere && bestElsewhere is not null && HasRoomAndSellsMuchFaster(bestElsewhere, facts.ModelDaysSupply))
             return new(ActionType.Transfer, RecommendationReason.FasterElsewhere, TargetDealershipId: bestElsewhere.DealershipId);
 
-        // The price cut needed to sell, plus the holding cost until it does, leaves nothing.
-        if (targetPrice - facts.CostPrice <= holdingCostOverHorizon)
+        // The price cut needed to sell would leave nothing over cost.
+        if (targetPrice <= facts.CostPrice)
             return retailNoLongerPays;
 
         return new(ActionType.PriceReduction, RecommendationReason.PriceReduction, TargetPrice: targetPrice, ReductionPercentage: reductionPercentage);

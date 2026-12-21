@@ -45,7 +45,7 @@ export function VehicleMetricTiles({ detail }: { detail: VehicleDetailDto }) {
             <MetricTile
                 icon={TrendingUp}
                 label="Net margin left"
-                helpText="Gross margin (list price minus purchase cost) less the holding cost already paid. An estimate at list price: the real sale price may be lower, and manufacturer incentives are not counted."
+                helpText="Gross margin (list price minus purchase cost) less the floorplan interest already paid. An estimate at list price: the real sale price may be lower, and manufacturer incentives are not counted."
                 value={formatCurrency(detail.vehicle.netMargin)}
                 valueClassName={cn(
                     'tabular text-base',
@@ -57,12 +57,12 @@ export function VehicleMetricTiles({ detail }: { detail: VehicleDetailDto }) {
             <MetricTile
                 icon={Flame}
                 label="Holding cost"
-                helpText="Floorplan financing interest this car costs every day it sits unsold, and how many days until that uses up the net margin."
-                value={`${formatCurrency(detail.dailyHoldingCost, { decimals: 2 })}/day`}
+                helpText={`What one more day in stock costs: ${formatCurrency(detail.vehicle.dailyInterest, { decimals: 2 })} of floorplan interest plus ${formatCurrency(detail.dailyCost - detail.vehicle.dailyInterest, { decimals: 2 })} of price erosion, an estimate read from the system's price ladder (1% of list price every 15 days). The caption says how many days until that uses up the net margin.`}
+                value={`${formatCurrency(detail.dailyCost, { decimals: 2 })}/day`}
                 caption={
                     detail.vehicle.status === 'in_stock'
                         ? formatMarginRunway(detail.vehicle.daysUntilMarginGone)
-                        : `${formatCurrency(detail.vehicle.holdingCost)} paid in total`
+                        : `${formatCurrency(detail.vehicle.holdingCost)} interest paid in total`
                 }
                 captionClassName="tabular"
             />

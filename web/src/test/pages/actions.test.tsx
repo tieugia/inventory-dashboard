@@ -47,7 +47,7 @@ describe('Action Queue page', () => {
         expect(await screen.findByText('$63/day')).toBeInTheDocument();
         expect(screen.getByText('$21,700')).toBeInTheDocument();
         expect(screen.getByText(/343 days of margin left/)).toBeInTheDocument();
-        expect(screen.getByText(/Already paid: \$9,800 holding cost to date/)).toBeInTheDocument();
+        expect(screen.getByText(/Already paid: \$9,800 of floorplan interest/)).toBeInTheDocument();
         expect(screen.getAllByText('$5.26/day')).toHaveLength(2);
         expect(screen.getAllByText(/545 days of margin left/)).toHaveLength(2);
     });

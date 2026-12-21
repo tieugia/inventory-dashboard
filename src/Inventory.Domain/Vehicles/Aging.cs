@@ -81,20 +81,38 @@ public static class Aging
     public static decimal HoldingCost(decimal costPrice, decimal annualRate, int ageDays) =>
         Math.Round(costPrice * annualRate / 365m * ageDays, 2, MidpointRounding.AwayFromZero);
 
-    public static decimal DailyHoldingCost(decimal costPrice, decimal annualRate) =>
+    public static decimal DailyInterest(decimal costPrice, decimal annualRate) =>
         Math.Round(costPrice * annualRate / 365m, 2, MidpointRounding.AwayFromZero);
 
-    /// <summary>What is left of the gross margin once the holding cost paid so far is taken off. Negative when it is all gone.</summary>
+    /// <summary>The price ladder: every <see cref="PriceStepDays"/> days unsold, the price a buyer will pay drops by this share of the list price.</summary>
+    public const decimal PriceStepReduction = 0.01m;
+    public const int PriceStepDays = 15;
+
+    /// <summary>
+    /// What a day of waiting takes off the price the vehicle will sell for. An estimate read from the price ladder,
+    /// so the daily cost and the suggested price cut tell the same story. It is not a depreciation model.
+    /// </summary>
+    public static decimal DailyPriceErosion(decimal listPrice) =>
+        Math.Round(listPrice * PriceStepReduction / PriceStepDays, 2, MidpointRounding.AwayFromZero);
+
+    /// <summary>What one more day in stock costs: floorplan interest, which is paid, plus price erosion, which is estimated.</summary>
+    public static decimal DailyCost(decimal costPrice, decimal listPrice, decimal annualRate) =>
+        DailyInterest(costPrice, annualRate) + DailyPriceErosion(listPrice);
+
+    /// <summary>
+    /// What is left of the gross margin once the floorplan interest paid so far is taken off. Negative when it is all gone.
+    /// Price erosion is not taken off: the list price has not been cut yet, so it only counts for the days ahead.
+    /// </summary>
     public static decimal NetMargin(decimal grossMargin, decimal holdingCost) => grossMargin - holdingCost;
 
     /// <summary>
-    /// Whole days until the daily holding cost has used up the net margin: 0 when it is already gone,
-    /// null when the vehicle costs nothing to hold.
+    /// Whole days until the daily cost (interest plus price erosion) has used up the net margin:
+    /// 0 when it is already gone, null when the vehicle costs nothing to hold.
     /// </summary>
-    public static int? DaysUntilMarginGone(decimal netMargin, decimal dailyHoldingCost)
+    public static int? DaysUntilMarginGone(decimal netMargin, decimal dailyCost)
     {
-        if (dailyHoldingCost <= 0) return null;
-        return netMargin <= 0 ? 0 : (int)Math.Floor(netMargin / dailyHoldingCost);
+        if (dailyCost <= 0) return null;
+        return netMargin <= 0 ? 0 : (int)Math.Floor(netMargin / dailyCost);
     }
 
     public static decimal? DaysSupply(int unitsInStock, int unitsSoldInWindow, int windowDays = 90)

@@ -119,7 +119,7 @@ export function VehicleTableRow({ vehicle, onSelect }: VehicleTableRowProps) {
                     </span>
                     {isInStock && (
                         <span className="text-[11px] text-muted-foreground">
-                            +{formatCurrency(vehicle.dailyHoldingCost, { decimals: 2 })}/day
+                            +{formatCurrency(vehicle.dailyCost, { decimals: 2 })}/day
                         </span>
                     )}
                 </div>

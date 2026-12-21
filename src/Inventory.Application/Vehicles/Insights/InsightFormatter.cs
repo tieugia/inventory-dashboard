@@ -29,7 +29,7 @@ public static class InsightFormatter
             RecommendationReason.PastDoubleThreshold =>
                 $"In stock {insight.AgeDays} days (twice the {dealership.AgingThresholdDays}-day threshold). Retail recovery is unlikely; wholesale to stop the interest.",
             RecommendationReason.RetailNoLongerPays =>
-                $"Selling retail would take a {FormatPercent(recommendation.ReductionPercentage!.Value)}% price cut to {MoneyFormat.Whole(recommendation.RetailPriceAfterCut!.Value)}, leaving {MoneyFormat.Whole(RetailMarginAfterCut(vehicle, recommendation))} of margin, and the next {ActionRecommender.RetailHorizonDays} days of holding cost is {MoneyFormat.Whole(HoldingCostOverHorizon(insight))}. Retail no longer pays from here, so wholesale to stop the cost. Holding cost already paid is not part of this: it is spent either way.",
+                $"Selling retail would take a {FormatPercent(recommendation.ReductionPercentage!.Value)}% price cut to {MoneyFormat.Whole(recommendation.RetailPriceAfterCut!.Value)}, leaving {MoneyFormat.Whole(RetailMarginAfterCut(vehicle, recommendation))} over cost. {FormatRunway(insight)} Retail no longer pays from here, so wholesale to stop the cost.",
             RecommendationReason.FasterElsewhere => FormatTransferRationale(vehicle, insight, transfer!),
             RecommendationReason.PriceReduction =>
                 $"Reduce price by {Math.Round(recommendation.ReductionPercentage!.Value * 100).ToString("0", InvariantCulture)}% to {MoneyFormat.Whole(recommendation.TargetPrice!.Value)} to move the unit before more margin is lost.",
@@ -53,9 +53,9 @@ public static class InsightFormatter
         return recommendation.Reason switch
         {
             RecommendationReason.PastDoubleThreshold =>
-                $"Wholesale now to stop ${MoneyFormat.Cents(insight.DailyHoldingCost)}/day of interest after {insight.AgeDays} days in stock.",
+                $"Wholesale now to stop ${MoneyFormat.Cents(insight.DailyCost)}/day of cost after {insight.AgeDays} days in stock.",
             RecommendationReason.RetailNoLongerPays =>
-                $"Wholesale now: the {FormatPercent(recommendation.ReductionPercentage!.Value)}% price cut needed to sell and the next {ActionRecommender.RetailHorizonDays} days of holding cost (${MoneyFormat.Whole(HoldingCostOverHorizon(insight))}) would leave no margin.",
+                $"Wholesale now: ${MoneyFormat.Whole(Math.Max(0, insight.NetMargin))} of margin is left and waiting costs ${MoneyFormat.Cents(insight.DailyCost)}/day, so retail no longer pays.",
             RecommendationReason.FasterElsewhere =>
                 $"Transfer to {insight.TransferOption!.DealershipName}: {FormatDays(insight.TransferOption.DaysSupply!.Value)} days of supply there, {FormatDays(insight.TransferOption.DaysSupplyAfterTransfer!.Value)} after this unit arrives ({FormatLocalSupply(insight)}).",
             RecommendationReason.PriceReduction =>
@@ -68,7 +68,7 @@ public static class InsightFormatter
     private static string FormatExpectedImpact(
         Vehicle vehicle, VehicleInsight insight, Recommendation recommendation, TransferOption? transfer)
     {
-        var dailyCost = MoneyFormat.Cents(insight.DailyHoldingCost);
+        var dailyCost = MoneyFormat.Cents(insight.DailyCost);
         switch (recommendation.Type)
         {
             case ActionType.PriceReduction:
@@ -76,14 +76,14 @@ public static class InsightFormatter
                 var marginGivenUp = vehicle.ListPrice.Amount - targetPrice;
                 var marginAfterCut = targetPrice - vehicle.CostPrice.Amount;
                 return $"Gives up ${MoneyFormat.Whole(marginGivenUp)} of margin and leaves ${MoneyFormat.Whole(marginAfterCut)} at the new price. " +
-                       $"Selling stops ${dailyCost}/day of holding cost: about ${MoneyFormat.Whole(HoldingCostOverHorizon(insight))} more if it takes {ActionRecommender.RetailHorizonDays} days.";
+                       $"Selling stops ${dailyCost}/day of interest and price erosion: about ${MoneyFormat.Whole(CostOverHorizon(insight))} more if it takes {ActionRecommender.RetailHorizonDays} days.";
 
             case ActionType.Transfer:
                 return $"Days of supply for this unit: {FormatLocalSupply(insight)}, {FormatDays(transfer!.DaysSupplyAfterTransfer!.Value)} at {transfer.DealershipName} after it arrives. " +
                        $"Until it sells it still costs ${dailyCost}/day. Transfer cost and time in transit are not modelled.";
 
             default:
-                return $"Stops ${dailyCost}/day of holding cost and frees ${MoneyFormat.Whole(vehicle.CostPrice.Amount)} of floorplan credit. " +
+                return $"Stops ${dailyCost}/day of interest and price erosion and frees ${MoneyFormat.Whole(vehicle.CostPrice.Amount)} of floorplan credit. " +
                        $"The wholesale price is not modelled: compare the auction offer with the cost price of ${MoneyFormat.Whole(vehicle.CostPrice.Amount)}.";
         }
     }
@@ -91,8 +91,11 @@ public static class InsightFormatter
     private static decimal RetailMarginAfterCut(Vehicle vehicle, Recommendation recommendation) =>
         Math.Max(0, recommendation.RetailPriceAfterCut!.Value - vehicle.CostPrice.Amount);
 
-    private static decimal HoldingCostOverHorizon(VehicleInsight insight) =>
-        insight.DailyHoldingCost * ActionRecommender.RetailHorizonDays;
+    private static decimal CostOverHorizon(VehicleInsight insight) =>
+        insight.DailyCost * ActionRecommender.RetailHorizonDays;
+
+    private static string FormatRunway(VehicleInsight insight) =>
+        $"At {MoneyFormat.Cents(insight.DailyCost)} a day of interest and price erosion, the {MoneyFormat.Whole(Math.Max(0, insight.NetMargin))} of margin still left is gone in {insight.DaysUntilMarginGone ?? 0} days.";
 
     private static string FormatLocalSupply(VehicleInsight insight) => insight.ModelDaysSupply is null
         ? "no sales here in 90 days"

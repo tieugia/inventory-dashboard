@@ -5,7 +5,7 @@ import { formatCurrency } from '@/shared/lib/format';
 
 /** Vehicles that are not aging yet but will be soon: the ones a manager can still act on in time. */
 export function ApproachingAgingNotice({ summary }: { summary: InventorySummaryDto }) {
-    const { units, windowDays, minAgeDays, maxAgeDays, dailyHoldingCost } = summary.approachingAging;
+    const { units, windowDays, minAgeDays, maxAgeDays, dailyCost } = summary.approachingAging;
 
     if (units === 0) {
         return (
@@ -41,7 +41,7 @@ export function ApproachingAgingNotice({ summary }: { summary: InventorySummaryD
                         {units === 1 ? '1 vehicle crosses' : `${units} vehicles cross`} the{' '}
                         {summary.agingThresholdDays}-day line in the next {windowDays} days
                     </strong>
-                    , adding {formatCurrency(dailyHoldingCost)}/day to the aging cost unless they sell first.
+                    , adding {formatCurrency(dailyCost)}/day to the aging cost unless they sell first.
                 </span>
             </span>
             <ArrowRight

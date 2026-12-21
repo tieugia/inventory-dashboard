@@ -11,7 +11,7 @@ const STAGE_META: Record<AgingPlanStageDto['stage'], { label: string; hint: stri
 };
 
 function describeCoverage(summary: InventorySummaryDto, unworkedUnits: number, unworkedCost: number): string {
-    const total = formatCurrency(summary.agingDailyHoldingCost);
+    const total = formatCurrency(summary.agingDailyCost);
     if (unworkedUnits === 0) {
         return `All ${total}/day of aging cost is being acted on: every aging vehicle has an open action.`;
     }
@@ -20,7 +20,7 @@ function describeCoverage(summary: InventorySummaryDto, unworkedUnits: number, u
 }
 
 export function AgingPlanCoverage({ summary }: { summary: InventorySummaryDto }) {
-    const total = Math.max(summary.agingDailyHoldingCost, 0.01);
+    const total = Math.max(summary.agingDailyCost, 0.01);
     const unworked = summary.agingPlanCoverage.find((stage) => stage.stage === 'no_plan');
     const unworkedUnits = unworked?.units ?? 0;
 
@@ -39,7 +39,7 @@ export function AgingPlanCoverage({ summary }: { summary: InventorySummaryDto })
                     <span className="mr-2 text-[11px] font-semibold tracking-wider text-primary uppercase">
                         So what
                     </span>
-                    {describeCoverage(summary, unworkedUnits, unworked?.dailyHoldingCost ?? 0)}
+                    {describeCoverage(summary, unworkedUnits, unworked?.dailyCost ?? 0)}
                 </p>
 
                 <div
@@ -50,7 +50,7 @@ export function AgingPlanCoverage({ summary }: { summary: InventorySummaryDto })
                         <div
                             key={stage.stage}
                             className={STAGE_META[stage.stage].color}
-                            style={{ width: `${(stage.dailyHoldingCost / total) * 100}%` }}
+                            style={{ width: `${(stage.dailyCost / total) * 100}%` }}
                         />
                     ))}
                 </div>
@@ -67,7 +67,7 @@ export function AgingPlanCoverage({ summary }: { summary: InventorySummaryDto })
                                 <div>
                                     <dt className="text-sm font-medium text-foreground">{meta.label}</dt>
                                     <dd className="tabular text-sm text-foreground">
-                                        <strong>{formatCurrency(stage.dailyHoldingCost)}</strong>/day
+                                        <strong>{formatCurrency(stage.dailyCost)}</strong>/day
                                     </dd>
                                     <dd className="text-xs text-muted-foreground">{meta.hint}</dd>
                                 </div>

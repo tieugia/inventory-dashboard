@@ -13,7 +13,10 @@ public static class InsightCalculator
         var daysSupply = modelStatsIndex.DaysSupply(dealership.Id, vehicle.Make, vehicle.Model);
         var modelSoldLast90Days = modelStats?.SoldInWindow ?? 0;
 
-        var dailyHoldingCost = Aging.DailyHoldingCost(vehicle.CostPrice.Amount, dealership.FloorplanRate);
+        // A vehicle that has left the lot costs nothing more to hold.
+        var isInStock = vehicle.Status == VehicleStatus.InStock;
+        var dailyInterest = isInStock ? Aging.DailyInterest(vehicle.CostPrice.Amount, dealership.FloorplanRate) : 0m;
+        var dailyCost = isInStock ? dailyInterest + Aging.DailyPriceErosion(vehicle.ListPrice.Amount) : 0m;
 
         var facts = new VehicleFacts(
             ageDays,
@@ -21,11 +24,10 @@ public static class InsightCalculator
             vehicle.CostPrice.Amount,
             vehicle.ListPrice.Amount,
             holdingCost,
-            dailyHoldingCost,
+            dailyCost,
             daysSupply,
             record.OpenAction?.Status);
 
-        var isInStock = vehicle.Status == VehicleStatus.InStock;
         var netMargin = Aging.NetMargin(facts.GrossMargin, holdingCost);
         var priority = isInStock ? PriorityScorer.Score(facts) : new PriorityResult(0, []);
         TransferOption? transferOption = null;
@@ -46,9 +48,10 @@ public static class InsightCalculator
             // A new model year is on sale, so this unit loses value faster than its age alone suggests.
             isInStock && vehicle.Year < today.Year,
             holdingCost,
-            dailyHoldingCost,
+            dailyCost,
+            dailyInterest,
             netMargin,
-            isInStock ? Aging.DaysUntilMarginGone(netMargin, dailyHoldingCost) : null,
+            isInStock ? Aging.DaysUntilMarginGone(netMargin, dailyCost) : null,
             daysSupply,
             modelSoldLast90Days,
             priority,

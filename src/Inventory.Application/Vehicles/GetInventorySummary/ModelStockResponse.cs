@@ -7,6 +7,6 @@ public sealed record ModelStockResponse(
     string Model,
     int UnitsInStock,
     int AgingUnits,
-    decimal AgingDailyHoldingCost,
+    decimal AgingDailyCost,
     decimal? DaysSupply,
     int SoldLast90Days);

@@ -105,14 +105,14 @@ function ActionsQueuePage() {
                     <p className="tabular text-sm text-muted-foreground">
                         Burning{' '}
                         <strong className="text-critical">
-                            {formatCurrency(summary.agingDailyHoldingCost)}/day
+                            {formatCurrency(summary.agingDailyCost)}/day
                         </strong>{' '}
                         on aging stock ·{' '}
                         <strong className="text-foreground">{formatCurrency(summary.agingNetMargin)}</strong>{' '}
                         net margin left ({formatMarginRunway(summary.agingDaysUntilMarginGone)})
                         <span className="block text-[11px] sm:text-right">
-                            Already paid: {formatCurrency(summary.agingHoldingCostToDate)} holding cost to
-                            date
+                            Already paid: {formatCurrency(summary.agingHoldingCostToDate)} of floorplan
+                            interest
                         </span>
                     </p>
                 )}
@@ -256,7 +256,7 @@ function ActionsQueuePage() {
                                             <span>
                                                 Burning{' '}
                                                 <strong className="text-foreground">
-                                                    {formatCurrency(vehicle.dailyHoldingCost, {
+                                                    {formatCurrency(vehicle.dailyCost, {
                                                         decimals: 2,
                                                     })}
                                                     /day

@@ -9,10 +9,11 @@ public sealed record VehicleFacts(
     decimal CostPrice,
     decimal ListPrice,
     decimal HoldingCost,
-    decimal DailyHoldingCost,
+    decimal DailyCost,
     decimal? ModelDaysSupply,
     ActionStatus? OpenActionStatus)
 {
     public decimal GrossMargin => ListPrice - CostPrice;
+    public decimal NetMargin => Aging.NetMargin(GrossMargin, HoldingCost);
     public bool IsAging => Aging.IsAging(AgeDays, ThresholdDays);
 }

@@ -80,7 +80,7 @@ export function AgingByModel({ summary }: { summary: InventorySummaryDto }) {
                                     <span className="text-muted-foreground"> / {model.unitsInStock}</span>
                                 </td>
                                 <td className="tabular px-3 py-2.5 text-right">
-                                    {formatCurrency(model.agingDailyHoldingCost)}/day
+                                    {formatCurrency(model.agingDailyCost)}/day
                                 </td>
                                 <td className="tabular py-2.5 pl-3 text-right">
                                     {model.daysSupply === null ? (

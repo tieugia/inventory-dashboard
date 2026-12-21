@@ -18,7 +18,7 @@ const compactCurrencyFormatter = new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency: 'USD',
     notation: 'compact',
-    maximumFractionDigits: 1,
+    maximumFractionDigits: 2,
 });
 
 const numberFormatter = new Intl.NumberFormat('en-US');

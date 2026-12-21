@@ -52,7 +52,8 @@ const GLOSSARY = [
     },
     {
         term: 'Holding cost',
-        meaning: 'Floorplan financing cost accumulating every day a vehicle remains unsold on the lot.',
+        meaning:
+            'What one more day unsold costs: floorplan interest plus estimated price erosion (1% of list price every 15 days).',
         icon: Coins,
     },
     {

@@ -34,7 +34,7 @@ public sealed class GetInventorySummaryQueryHandler(
         var modelStatsIndex = new ModelStatsIndex(salesStats, [dealership]);
 
         var agingMetrics = vehicleMetrics.Where(metric => metric.IsAging).ToList();
-        var agingDailyHoldingCost = agingMetrics.Sum(metric => metric.DailyHoldingCost);
+        var agingDailyCost = agingMetrics.Sum(metric => metric.DailyCost);
         var agingNetMargin = agingMetrics.Sum(metric => Aging.NetMargin(metric.GrossMargin, metric.HoldingCost));
         var agingShare = vehicleMetrics.Count == 0
             ? 0
@@ -49,13 +49,15 @@ public sealed class GetInventorySummaryQueryHandler(
             agingShare,
             vehicleMetrics.Sum(metric => metric.CostPrice),
             vehicleMetrics.Sum(metric => metric.HoldingCost),
-            vehicleMetrics.Sum(metric => metric.DailyHoldingCost),
-            agingDailyHoldingCost,
+            vehicleMetrics.Sum(metric => metric.DailyCost),
+            agingDailyCost,
+            vehicleMetrics.Sum(metric => metric.DailyInterest),
+            agingMetrics.Sum(metric => metric.DailyInterest),
             agingMetrics.Count(metric => metric.OpenActionStatus is null),
             agingMetrics.Sum(metric => metric.HoldingCost),
             agingMetrics.Sum(metric => metric.GrossMargin),
             agingNetMargin,
-            agingMetrics.Count == 0 ? null : Aging.DaysUntilMarginGone(agingNetMargin, agingDailyHoldingCost),
+            agingMetrics.Count == 0 ? null : Aging.DaysUntilMarginGone(agingNetMargin, agingDailyCost),
             BuildPlanCoverage(agingMetrics),
             BuildApproachingAging(vehicleMetrics, dealership),
             BuildStockByModel(vehicleMetrics, dealership, modelStatsIndex),
@@ -74,7 +76,7 @@ public sealed class GetInventorySummaryQueryHandler(
         return stages.Select(stage =>
         {
             var unitsAtStage = agingMetrics.Where(metric => metric.OpenActionStatus == stage.Status).ToList();
-            return new AgingPlanStageResponse(stage.Stage, unitsAtStage.Count, unitsAtStage.Sum(metric => metric.DailyHoldingCost));
+            return new AgingPlanStageResponse(stage.Stage, unitsAtStage.Count, unitsAtStage.Sum(metric => metric.DailyCost));
         }).ToList();
     }
 
@@ -91,7 +93,7 @@ public sealed class GetInventorySummaryQueryHandler(
             approaching.Count,
             range.MinDays,
             range.MaxDays!.Value,
-            approaching.Sum(metric => metric.DailyHoldingCost));
+            approaching.Sum(metric => metric.DailyCost));
     }
 
     // Most aging units first, so the model where the problem sits is at the top.
@@ -108,12 +110,12 @@ public sealed class GetInventorySummaryQueryHandler(
                     first.Model,
                     group.Count(),
                     agingUnits.Count,
-                    agingUnits.Sum(metric => metric.DailyHoldingCost),
+                    agingUnits.Sum(metric => metric.DailyCost),
                     modelStatsIndex.DaysSupply(dealership.Id, first.Make, first.Model),
                     modelStatsIndex.Get(dealership.Id, first.Make, first.Model)?.SoldInWindow ?? 0);
             })
             .OrderByDescending(model => model.AgingUnits)
-            .ThenByDescending(model => model.AgingDailyHoldingCost)
+            .ThenByDescending(model => model.AgingDailyCost)
             .ThenBy(model => model.Make, StringComparer.OrdinalIgnoreCase)
             .ThenBy(model => model.Model, StringComparer.OrdinalIgnoreCase)
             .ToList();
@@ -130,7 +132,8 @@ public sealed class GetInventorySummaryQueryHandler(
             Aging.BucketOf(ageDays),
             dealership.IsVehicleAging(ageDays),
             Aging.HoldingCost(costAmount, dealership.FloorplanRate, ageDays),
-            Aging.DailyHoldingCost(costAmount, dealership.FloorplanRate),
+            Aging.DailyCost(costAmount, record.Vehicle.ListPrice.Amount, dealership.FloorplanRate),
+            Aging.DailyInterest(costAmount, dealership.FloorplanRate),
             record.Vehicle.ListPrice.Amount - costAmount,
             record.OpenAction?.Status);
     }
@@ -143,7 +146,8 @@ public sealed class GetInventorySummaryQueryHandler(
         AgeBucket Bucket,
         bool IsAging,
         decimal HoldingCost,
-        decimal DailyHoldingCost,
+        decimal DailyCost,
+        decimal DailyInterest,
         decimal GrossMargin,
         ActionStatus? OpenActionStatus);
 }

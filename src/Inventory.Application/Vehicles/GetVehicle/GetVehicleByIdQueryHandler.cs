@@ -29,7 +29,7 @@ public sealed class GetVehicleByIdQueryHandler(
 
         return new VehicleDetailResponse(
             VehicleMapper.ToSummaryResponse(record, insight),
-            insight.DailyHoldingCost,
+            insight.DailyCost,
             vehicle.ListPrice.Amount - vehicle.CostPrice.Amount,
             insight.ModelDaysSupply,
             dealership.AgingThresholdDays,

@@ -32,10 +32,12 @@ public class VehicleListTests : IntegrationTestBase
         Assert.True(oldest.IsAging);
         Assert.Equal(Aging.HoldingCost(50_000m, TestData.Rate, 200), oldest.HoldingCost);
 
-        // Forward-looking: 5,000 gross - 2,739.73 paid = 2,260.27 left, burning 13.70 a day -> 164 days.
-        Assert.Equal(13.70m, oldest.DailyHoldingCost);
+        // Forward-looking: 5,000 gross - 2,739.73 of interest paid = 2,260.27 left.
+        // A day costs 13.70 of interest + 36.67 of price erosion (55,000 x 1% / 15) = 50.37 -> 44 days.
+        Assert.Equal(13.70m, oldest.DailyInterest);
+        Assert.Equal(50.37m, oldest.DailyCost);
         Assert.Equal(5_000m - oldest.HoldingCost, oldest.NetMargin);
-        Assert.Equal(164, oldest.DaysUntilMarginGone);
+        Assert.Equal(44, oldest.DaysUntilMarginGone);
         Assert.Equal(TestApp.Today.Year > 2025, oldest.IsPriorModelYear); // seeded as model year 2025
     }
 
@@ -150,11 +152,14 @@ public class VehicleListTests : IntegrationTestBase
         Assert.Equal(summary.Buckets.Sum(bucket => bucket.HoldingCost), summary.HoldingCostToDate);
         Assert.Equal(summary.Buckets[3].HoldingCost, summary.AgingHoldingCostToDate);
         Assert.Equal(summary.AgingGrossMargin - summary.AgingHoldingCostToDate, summary.AgingNetMargin);
-        Assert.Equal((int)Math.Floor(summary.AgingNetMargin / summary.AgingDailyHoldingCost), summary.AgingDaysUntilMarginGone);
+        Assert.Equal((int)Math.Floor(summary.AgingNetMargin / summary.AgingDailyCost), summary.AgingDaysUntilMarginGone);
         Assert.Equal(["no_plan", "proposed", "approved"], summary.AgingPlanCoverage.Select(stage => stage.Stage));
         Assert.Equal(summary.AgingUnits, summary.AgingPlanCoverage.Sum(stage => stage.Units));
         Assert.Equal(summary.AgingUnitsWithoutAction, summary.AgingPlanCoverage[0].Units);
-        Assert.Equal(summary.AgingDailyHoldingCost, summary.AgingPlanCoverage.Sum(stage => stage.DailyHoldingCost));
+        Assert.Equal(summary.AgingDailyCost, summary.AgingPlanCoverage.Sum(stage => stage.DailyCost));
+        // The daily cost is interest plus price erosion, and the interest part is reported on its own.
+        Assert.True(summary.AgingDailyInterest > 0 && summary.AgingDailyInterest < summary.AgingDailyCost);
+        Assert.True(summary.DailyInterest < summary.DailyCost);
     }
 
     [Fact]
@@ -164,7 +169,7 @@ public class VehicleListTests : IntegrationTestBase
             .ReadAsync<InventorySummaryResponse>();
 
         // Only the 90-day Corolla crosses the 90-day line in the next 14 days; the 91-day Ranger already has.
-        Assert.Equal(new ApproachingAgingResponse(14, 1, 77, 90, Aging.DailyHoldingCost(20_000m, TestData.Rate)), summary.ApproachingAging);
+        Assert.Equal(new ApproachingAgingResponse(14, 1, 77, 90, Aging.DailyCost(20_000m, 22_000m, TestData.Rate)), summary.ApproachingAging);
 
         var listed = await ListVehiclesAsync($"?minAge={summary.ApproachingAging.MinAgeDays}&maxAge={summary.ApproachingAging.MaxAgeDays}");
         Assert.Equal([Data.Age90], listed.Items.Select(vehicle => vehicle.Id));
@@ -179,15 +184,15 @@ public class VehicleListTests : IntegrationTestBase
         Assert.Equal(["X3", "Ranger", "Corolla"], summary.StockByModel.Select(model => model.Model));
         Assert.Equal(summary.UnitsInStock, summary.StockByModel.Sum(model => model.UnitsInStock));
         Assert.Equal(summary.AgingUnits, summary.StockByModel.Sum(model => model.AgingUnits));
-        Assert.Equal(summary.AgingDailyHoldingCost, summary.StockByModel.Sum(model => model.AgingDailyHoldingCost));
+        Assert.Equal(summary.AgingDailyCost, summary.StockByModel.Sum(model => model.AgingDailyCost));
 
         // Both X3s are aging and none sold here in 90 days.
         Assert.Equal(
-            new ModelStockResponse("BMW", "X3", 2, 2, 2 * Aging.DailyHoldingCost(50_000m, TestData.Rate), null, 0),
+            new ModelStockResponse("BMW", "X3", 2, 2, 2 * Aging.DailyCost(50_000m, 55_000m, TestData.Rate), null, 0),
             summary.StockByModel[0]);
         // Three Rangers in stock, one aging, one sold in the window: 3 / (1 / 90) = 270 days of supply.
         Assert.Equal(
-            new ModelStockResponse("Ford", "Ranger", 3, 1, Aging.DailyHoldingCost(30_000m, TestData.Rate), 270m, 1),
+            new ModelStockResponse("Ford", "Ranger", 3, 1, Aging.DailyCost(30_000m, 33_000m, TestData.Rate), 270m, 1),
             summary.StockByModel[1]);
     }
 

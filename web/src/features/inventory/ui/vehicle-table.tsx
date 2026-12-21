@@ -120,7 +120,7 @@ export function VehicleTable({
                                 currentSort={sort}
                                 onSortChange={onSortChange}
                                 align="right"
-                                helpText="Total floorplan interest accumulated since this vehicle arrived on the lot."
+                                helpText="Floorplan interest paid since this vehicle arrived, and below it what one more day costs: interest plus estimated price erosion."
                             >
                                 Holding cost
                             </SortableHeader>
@@ -129,7 +129,7 @@ export function VehicleTable({
                                 currentSort={sort}
                                 onSortChange={onSortChange}
                                 align="right"
-                                helpText="Current list price, purchase cost and gross margin. Net left is the gross margin minus the holding cost already paid, estimated at list price."
+                                helpText="Current list price, purchase cost and gross margin. Net left is the gross margin minus the floorplan interest already paid, estimated at list price."
                             >
                                 Price &amp; margin
                             </SortableHeader>

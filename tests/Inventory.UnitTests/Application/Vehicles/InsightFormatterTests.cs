@@ -35,9 +35,10 @@ public class InsightFormatterTests
         Aging.IsAging(ageDays, Dealer.AgingThresholdDays),
         false,
         holdingCost,
-        Aging.DailyHoldingCost(30_000m, Dealer.FloorplanRate),
+        Aging.DailyCost(30_000m, 33_000m, Dealer.FloorplanRate), // 8.22 of interest + 22.00 of price erosion
+        Aging.DailyInterest(30_000m, Dealer.FloorplanRate),
         3_000m - holdingCost,
-        Aging.DaysUntilMarginGone(3_000m - holdingCost, Aging.DailyHoldingCost(30_000m, Dealer.FloorplanRate)),
+        Aging.DaysUntilMarginGone(3_000m - holdingCost, Aging.DailyCost(30_000m, 33_000m, Dealer.FloorplanRate)),
         daysSupply,
         soldLast90Days,
         priority ?? new PriorityResult(0, []),
@@ -101,17 +102,18 @@ public class InsightFormatterTests
         Assert.Equal(ActionType.Wholesale, formatted!.Type);
         Assert.Equal("In stock 180 days (twice the 90-day threshold). Retail recovery is unlikely; wholesale to stop the interest.", formatted.Rationale);
         Assert.Equal(
-            "Stops $8.22/day of holding cost and frees $30,000 of floorplan credit. The wholesale price is not modelled: compare the auction offer with the cost price of $30,000.",
+            "Stops $30.22/day of interest and price erosion and frees $30,000 of floorplan credit. The wholesale price is not modelled: compare the auction offer with the cost price of $30,000.",
             formatted.ExpectedImpact);
         Assert.StartsWith("Wholesale now to stop $", formatted.Instruction);
-        Assert.EndsWith("/day of interest after 180 days in stock.", formatted.Instruction);
+        Assert.EndsWith("/day of cost after 180 days in stock.", formatted.Instruction);
     }
 
     [Fact]
     public void Formats_retail_no_longer_pays_recommendation_with_the_forward_looking_numbers()
     {
-        // Cost 30,000 at 10% a year is 8.22 a day: 246.60 over the next 30 days.
+        // 600 of margin is left and a day costs 30.22: 19 days.
         var insight = Insight(
+            holdingCost: 2_400m,
             recommendation: new Recommendation(
                 ActionType.Wholesale,
                 RecommendationReason.RetailNoLongerPays,
@@ -123,10 +125,10 @@ public class InsightFormatterTests
         Assert.Equal(ActionType.Wholesale, formatted!.Type);
         Assert.Null(formatted.TargetPrice);
         Assert.Equal(
-            "Selling retail would take a 7% price cut to 30,200, leaving 200 of margin, and the next 30 days of holding cost is 247. Retail no longer pays from here, so wholesale to stop the cost. Holding cost already paid is not part of this: it is spent either way.",
+            "Selling retail would take a 7% price cut to 30,200, leaving 200 over cost. At 30.22 a day of interest and price erosion, the 600 of margin still left is gone in 19 days. Retail no longer pays from here, so wholesale to stop the cost.",
             formatted.Rationale);
         Assert.Equal(
-            "Wholesale now: the 7% price cut needed to sell and the next 30 days of holding cost ($247) would leave no margin.",
+            "Wholesale now: $600 of margin is left and waiting costs $30.22/day, so retail no longer pays.",
             formatted.Instruction);
     }
 
@@ -147,7 +149,7 @@ public class InsightFormatterTests
         Assert.Equal("Ford Ranger is slow at this dealership (150 days of supply here) but Northside Motors has 20 days of supply (9 sold in 90 days) and stays below 90 at 30 once this unit and the transfers already planned arrive.", formatted.Rationale);
         Assert.Equal("Transfer to Northside Motors: 20 days of supply there, 30 after this unit arrives (150 here).", formatted.Instruction);
         Assert.Equal(
-            "Days of supply for this unit: 150 here, 30 at Northside Motors after it arrives. Until it sells it still costs $8.22/day. Transfer cost and time in transit are not modelled.",
+            "Days of supply for this unit: 150 here, 30 at Northside Motors after it arrives. Until it sells it still costs $30.22/day. Transfer cost and time in transit are not modelled.",
             formatted.ExpectedImpact);
     }
 
@@ -179,9 +181,9 @@ public class InsightFormatterTests
         Assert.Equal("Reduce price by 4% to 31,650 to move the unit before more margin is lost.", formatted.Rationale);
         Assert.Equal("Cut the price 4% to $31,650.", formatted.Instruction);
         Assert.Equal(formatted.Instruction, InsightFormatter.FormatInstruction(insight));
-        // List 33,000 -> 31,650 gives up 1,350 and leaves 1,650 over the 30,000 cost; 8.22 a day is 247 in 30 days.
+        // List 33,000 -> 31,650 gives up 1,350 and leaves 1,650 over the 30,000 cost; 30.22 a day is 907 in 30 days.
         Assert.Equal(
-            "Gives up $1,350 of margin and leaves $1,650 at the new price. Selling stops $8.22/day of holding cost: about $247 more if it takes 30 days.",
+            "Gives up $1,350 of margin and leaves $1,650 at the new price. Selling stops $30.22/day of interest and price erosion: about $907 more if it takes 30 days.",
             formatted.ExpectedImpact);
     }
 }

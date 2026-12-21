@@ -1,6 +1,6 @@
 namespace Inventory.Application.Vehicles.GetInventorySummary;
 
-public sealed record AgingPlanStageResponse(string Stage, int Units, decimal DailyHoldingCost)
+public sealed record AgingPlanStageResponse(string Stage, int Units, decimal DailyCost)
 {
     public const string NoPlan = "no_plan";
     public const string Proposed = "proposed";

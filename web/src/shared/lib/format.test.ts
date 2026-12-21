@@ -14,7 +14,8 @@ describe('format utilities', () => {
         expect(formatCurrency(29450)).toBe('$29,450');
         expect(formatCurrency(1234.56, { decimals: 2 })).toBe('$1,234.56');
         expect(formatCurrency(null)).toBe('—');
-        expect(formatCompactCurrency(1_250_000)).toBe('$1.3M');
+        expect(formatCompactCurrency(1_250_000)).toBe('$1.25M');
+        expect(formatCompactCurrency(2_010_000)).toBe('$2.01M');
     });
 
     it('says how long the net margin still covers the daily holding cost', () => {

@@ -76,7 +76,19 @@ public class AgingTests
 
     [Fact]
     public void Daily_holding_cost_is_one_day_of_interest() =>
-        Assert.Equal(10.00m, Aging.DailyHoldingCost(36_500m, 0.10m));
+        Assert.Equal(10.00m, Aging.DailyInterest(36_500m, 0.10m));
+
+    [Fact]
+    public void Daily_cost_is_interest_plus_the_price_erosion_read_from_the_price_ladder()
+    {
+        // Mazda CX-5 Maxx in the demo: cost 26,890 at 9.5%, list 30,590 losing 1% every 15 days.
+        Assert.Equal(7.00m, Aging.DailyInterest(26_890m, 0.095m));
+        Assert.Equal(20.39m, Aging.DailyPriceErosion(30_590m));
+        Assert.Equal(27.39m, Aging.DailyCost(26_890m, 30_590m, 0.095m));
+        // 3,700 gross less 1,099 of interest paid leaves 2,601: 94 days at 27.39, not the 371 that interest alone suggests.
+        Assert.Equal(94, Aging.DaysUntilMarginGone(Aging.NetMargin(3_700m, 1_099m), 27.39m));
+        Assert.Equal(371, Aging.DaysUntilMarginGone(Aging.NetMargin(3_700m, 1_099m), 7.00m));
+    }
 
     [Fact]
     public void Days_supply_is_stock_over_daily_sales_rate()

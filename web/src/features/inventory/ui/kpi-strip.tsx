@@ -30,7 +30,7 @@ export function KpiStrip({ summary, isLoading }: { summary?: InventorySummaryDto
                         In stock
                         <HelpTip
                             label="About in stock"
-                            text="Total vehicles currently unsold and available on this dealership's lot."
+                            text="Vehicles currently unsold on this dealership's lot (one per VIN), and how many different models they are. Click to browse them."
                         />
                     </span>
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary transition-transform group-hover:scale-105">
@@ -42,7 +42,11 @@ export function KpiStrip({ summary, isLoading }: { summary?: InventorySummaryDto
                         {formatNumber(summary.unitsInStock)}
                     </dd>
                     <dd className="mt-1 flex items-center justify-between text-xs text-muted-foreground">
-                        <span>Browse all vehicles</span>
+                        <span>
+                            {summary.unitsInStock === 1 ? 'vehicle' : 'vehicles'} ·{' '}
+                            {summary.stockByModel.length}{' '}
+                            {summary.stockByModel.length === 1 ? 'model' : 'models'}
+                        </span>
                         <ArrowUpRight className="size-3.5 text-muted-foreground/70 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary" />
                     </dd>
                 </div>
@@ -66,7 +70,7 @@ export function KpiStrip({ summary, isLoading }: { summary?: InventorySummaryDto
                     <dd className="text-2xl font-bold tracking-tight text-foreground tabular-nums sm:text-3xl">
                         {formatCompactCurrency(summary.stockValueAtCost)}
                     </dd>
-                    <dd className="mt-1 text-xs text-muted-foreground">At purchase cost</dd>
+                    <dd className="mt-1 text-xs text-muted-foreground">At cost (book value)</dd>
                 </div>
             </div>
 
@@ -77,7 +81,7 @@ export function KpiStrip({ summary, isLoading }: { summary?: InventorySummaryDto
                         Daily holding cost
                         <HelpTip
                             label="About daily holding cost"
-                            text="Estimated floorplan financing interest charged every day across your current inventory."
+                            text="What one more day costs across the stock: floorplan interest, which is paid, plus price erosion, which is an estimate read from the system's price ladder (1% of list price every 15 days). Insurance, lot cost and manufacturer floorplan assistance are not counted."
                         />
                     </span>
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-critical-soft text-critical">
@@ -86,20 +90,24 @@ export function KpiStrip({ summary, isLoading }: { summary?: InventorySummaryDto
                 </dt>
                 <div className="mt-2">
                     <dd className="text-2xl font-bold tracking-tight text-foreground tabular-nums sm:text-3xl">
-                        {formatCurrency(summary.dailyHoldingCost)}
+                        {formatCurrency(summary.dailyCost)}
                         <span className="text-sm font-medium text-muted-foreground">/day</span>
                     </dd>
                     <dd className="mt-1 text-xs text-muted-foreground">
                         {summary.agingUnits > 0 ? (
                             <>
                                 <strong className="tabular font-semibold text-critical">
-                                    {formatCurrency(summary.agingDailyHoldingCost)}/day
+                                    {formatCurrency(summary.agingDailyCost)}/day
                                 </strong>{' '}
                                 of it on aging stock
                             </>
                         ) : (
-                            'Interest on every vehicle in stock'
+                            'No aging stock'
                         )}
+                    </dd>
+                    <dd className="tabular mt-0.5 text-[11px] text-muted-foreground">
+                        = {formatCurrency(summary.dailyInterest)} interest +{' '}
+                        {formatCurrency(summary.dailyCost - summary.dailyInterest)} price erosion
                     </dd>
                 </div>
             </div>
@@ -111,7 +119,7 @@ export function KpiStrip({ summary, isLoading }: { summary?: InventorySummaryDto
                         Aging margin left
                         <HelpTip
                             label="About aging margin left"
-                            text="Gross margin of the aging vehicles minus the holding cost already paid on them, and how many days the daily holding cost takes to use up the rest. An estimate at list price: the real sale price may be lower."
+                            text="Gross margin of the aging vehicles minus the floorplan interest already paid on them, and how many days the daily holding cost (interest plus price erosion) takes to use up the rest. An estimate at list price: the real sale price may be lower."
                         />
                     </span>
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-warning-soft text-warning">
@@ -135,7 +143,7 @@ export function KpiStrip({ summary, isLoading }: { summary?: InventorySummaryDto
                         )}
                     </dd>
                     <dd className="mt-0.5 text-[11px] text-muted-foreground">
-                        Holding cost to date, all stock: {formatCurrency(summary.holdingCostToDate)}
+                        Interest paid to date, all stock: {formatCurrency(summary.holdingCostToDate)}
                     </dd>
                 </div>
             </div>

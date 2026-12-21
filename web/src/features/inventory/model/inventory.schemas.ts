@@ -41,7 +41,7 @@ export type AgeBucketSummaryDto = z.infer<typeof AgeBucketSummarySchema>;
 export const AgingPlanStageSchema = z.object({
     stage: z.enum(['no_plan', 'proposed', 'approved']),
     units: z.number().int(),
-    dailyHoldingCost: z.number(),
+    dailyCost: z.number(),
 });
 export type AgingPlanStageDto = z.infer<typeof AgingPlanStageSchema>;
 
@@ -50,7 +50,7 @@ export const ApproachingAgingSchema = z.object({
     units: z.number().int(),
     minAgeDays: z.number().int(),
     maxAgeDays: z.number().int(),
-    dailyHoldingCost: z.number(),
+    dailyCost: z.number(),
 });
 export type ApproachingAgingDto = z.infer<typeof ApproachingAgingSchema>;
 
@@ -59,7 +59,7 @@ export const ModelStockSchema = z.object({
     model: z.string(),
     unitsInStock: z.number().int(),
     agingUnits: z.number().int(),
-    agingDailyHoldingCost: z.number(),
+    agingDailyCost: z.number(),
     daysSupply: z.number().nullable(),
     soldLast90Days: z.number().int(),
 });
@@ -74,8 +74,10 @@ export const InventorySummarySchema = z.object({
     agingShare: z.number(),
     stockValueAtCost: z.number(),
     holdingCostToDate: z.number(),
-    dailyHoldingCost: z.number(),
-    agingDailyHoldingCost: z.number(),
+    dailyCost: z.number(),
+    agingDailyCost: z.number(),
+    dailyInterest: z.number(),
+    agingDailyInterest: z.number(),
     agingUnitsWithoutAction: z.number().int(),
     agingHoldingCostToDate: z.number(),
     agingGrossMargin: z.number(),
@@ -114,7 +116,8 @@ export const VehicleSummarySchema = z.object({
     costPrice: z.number(),
     listPrice: z.number(),
     holdingCost: z.number(),
-    dailyHoldingCost: z.number(),
+    dailyCost: z.number(),
+    dailyInterest: z.number(),
     netMargin: z.number(),
     daysUntilMarginGone: z.number().int().nullable(),
     priorityScore: z.number().int(),
@@ -143,7 +146,7 @@ export type RecommendationDto = z.infer<typeof RecommendationSchema>;
 
 export const VehicleDetailSchema = z.object({
     vehicle: VehicleSummarySchema,
-    dailyHoldingCost: z.number(),
+    dailyCost: z.number(),
     grossMargin: z.number(),
     modelDaysSupply: z.number().nullable(),
     agingThresholdDays: z.number().int(),

@@ -27,14 +27,14 @@ For each aging vehicle the system suggests one action. The rules are checked in 
 | # | When | Suggestion |
 | --- | --- | --- |
 | 1 | Age is at least twice the aging threshold (180 days by default). | **Wholesale** |
-| 2 | Even at today's list price, the next 30 days of holding cost would take the whole gross margin. | **Wholesale** |
+| 2 | At today's daily cost, the margin still left is gone within 30 days. | **Wholesale** |
 | 3 | The model is slow here (over 90 days of supply, or no sales in 90 days) and another dealership sells it much faster **and has room for it**. | **Transfer** |
-| 4 | The price cut needed to sell, plus the next 30 days of holding cost, would leave no margin. | **Wholesale** |
+| 4 | The price cut needed to sell would leave nothing over cost. | **Wholesale** |
 | 5 | Otherwise. | **Price reduction** of 3%, plus 1% for every 15 days past the threshold, up to 10% |
 
 Two points about these rules:
 
-- **They look forward.** Holding cost already paid is a sunk cost and is not used to choose the action. Rules 2 and 4 ask what retail can still earn from today.
+- **They look forward.** Rule 2 divides the margin still left (gross margin minus floorplan interest already paid) by the daily cost of waiting (interest plus price erosion). It is the same number of days the dashboard shows as "days of margin left", so the manager can see why the rule fired. The first version compared interest paid to date with the gross margin, which only looks back and almost never fired.
 - **A transfer needs room at the other end.** The receiving dealership must stay **below 90 days of supply** after the unit arrives, and at no more than half the sender's days of supply. Units with an open transfer to that dealership count as already there. Suggestions for one dealership are worked out together, oldest vehicle first, so each suggested transfer leaves less room for the next vehicle of the same model.
 
 ## Big picture
@@ -170,9 +170,10 @@ The assignment leaves these points open. This is what the system assumes.
 
 **Money**
 
-- **Holding cost** is floorplan interest only: cost price × the dealership's yearly rate ÷ 365, per day. Depreciation, insurance and lot costs are not included, so the real cost of holding is higher.
-- **Margin** is list price minus cost price. The real sale price is usually lower than the list price, and manufacturer incentives or holdback are not included. "Net margin left" is gross margin minus holding cost paid so far, and is an estimate for the same reasons.
-- The retail path is costed over **30 days**: a suggested price cut is assumed to sell the vehicle within 30 days. This is a fixed number, not a forecast per model.
+- **Daily cost** of a vehicle in stock is floorplan interest plus price erosion. Interest is cost price × the dealership's yearly rate ÷ 365 and is really paid. Price erosion is list price × 1% ÷ 15 days: an estimate read from the price ladder the suggestions already use, so the cost and the suggested price cut tell the same story. It is not a depreciation model. Insurance, lot cost and manufacturer floorplan assistance are not included. A vehicle that has left the lot costs nothing.
+- **Price erosion counts only for the days ahead.** It is not taken off the margin for days already passed, because the list price has not been cut yet; doing so would count the same loss twice.
+- **Margin** is list price minus cost price. The real sale price is usually lower than the list price, and manufacturer incentives or holdback are not included. "Net margin left" is gross margin minus floorplan interest paid so far, and is an estimate for the same reasons.
+- The wholesale rule looks **30 days** ahead. This is a fixed number, not a forecast per model.
 - The **wholesale price** is not modelled. The system says when retail no longer pays, not what the auction will pay.
 
 **Demand and transfers**

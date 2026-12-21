@@ -55,7 +55,10 @@ describe('Overview page', () => {
         expect(screen.getByText('$21,700')).toBeInTheDocument();
         expect(screen.getByText('343 days of margin left')).toBeInTheDocument();
         expect(screen.getByText('$63/day')).toBeInTheDocument();
-        expect(screen.getByText('Holding cost to date, all stock: $18,500')).toBeInTheDocument();
+        expect(screen.getByText('Interest paid to date, all stock: $18,500')).toBeInTheDocument();
+        // The daily cost is shown split into the part that is paid and the part that is estimated.
+        expect(screen.getByText('= $55 interest + $156 price erosion')).toBeInTheDocument();
+        expect(screen.getByText('vehicles · 3 models')).toBeInTheDocument();
     });
 
     it('warns about vehicles that become aging in the next 14 days and links to exactly those', async () => {
