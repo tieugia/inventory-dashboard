@@ -17,4 +17,6 @@ public sealed record InventorySummaryResponse(
     decimal AgingNetMargin,
     int? AgingDaysUntilMarginGone,
     IReadOnlyList<AgingPlanStageResponse> AgingPlanCoverage,
+    ApproachingAgingResponse ApproachingAging,
+    IReadOnlyList<ModelStockResponse> StockByModel,
     IReadOnlyList<AgeBucketSummaryResponse> Buckets);

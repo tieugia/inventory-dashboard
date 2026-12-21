@@ -4,7 +4,9 @@ import { useActiveDealership } from '@/features/dealerships/api/dealership.queri
 import { useInventorySummaryQuery } from '@/features/inventory/api/inventory.queries';
 import type { AgeBucket } from '@/features/inventory/model/inventory.schemas';
 import { AgeDistributionChart } from '@/features/inventory/ui/age-distribution-chart';
+import { AgingByModel } from '@/features/inventory/ui/aging-by-model';
 import { AgingPlanCoverage } from '@/features/inventory/ui/aging-plan-coverage';
+import { ApproachingAgingNotice } from '@/features/inventory/ui/approaching-aging-notice';
 import { KpiStrip } from '@/features/inventory/ui/kpi-strip';
 import { formatDate, formatPercent } from '@/shared/lib/format';
 import { Button } from '@/shared/ui/button';
@@ -108,6 +110,7 @@ function OverviewPage() {
                         isLoading={dealersLoading || summaryQuery.isLoading}
                         onSelectBucket={handleSelectBucket}
                     />
+                    {summaryQuery.data && <ApproachingAgingNotice summary={summaryQuery.data} />}
                 </section>
 
                 {summaryQuery.data && summaryQuery.data.agingUnits > 0 && (
@@ -117,6 +120,13 @@ function OverviewPage() {
                     </section>
                 )}
             </div>
+
+            {summaryQuery.data && summaryQuery.data.agingUnits > 0 && (
+                <section className="space-y-3.5">
+                    <QuestionHeading step={4}>Which models hold the aging stock?</QuestionHeading>
+                    <AgingByModel summary={summaryQuery.data} />
+                </section>
+            )}
         </div>
     );
 }

@@ -45,6 +45,26 @@ export const AgingPlanStageSchema = z.object({
 });
 export type AgingPlanStageDto = z.infer<typeof AgingPlanStageSchema>;
 
+export const ApproachingAgingSchema = z.object({
+    windowDays: z.number().int(),
+    units: z.number().int(),
+    minAgeDays: z.number().int(),
+    maxAgeDays: z.number().int(),
+    dailyHoldingCost: z.number(),
+});
+export type ApproachingAgingDto = z.infer<typeof ApproachingAgingSchema>;
+
+export const ModelStockSchema = z.object({
+    make: z.string(),
+    model: z.string(),
+    unitsInStock: z.number().int(),
+    agingUnits: z.number().int(),
+    agingDailyHoldingCost: z.number(),
+    daysSupply: z.number().nullable(),
+    soldLast90Days: z.number().int(),
+});
+export type ModelStockDto = z.infer<typeof ModelStockSchema>;
+
 export const InventorySummarySchema = z.object({
     dealershipId: z.number().int(),
     asOf: z.string(),
@@ -62,6 +82,8 @@ export const InventorySummarySchema = z.object({
     agingNetMargin: z.number(),
     agingDaysUntilMarginGone: z.number().int().nullable(),
     agingPlanCoverage: z.array(AgingPlanStageSchema),
+    approachingAging: ApproachingAgingSchema,
+    stockByModel: z.array(ModelStockSchema),
     buckets: z.array(AgeBucketSummarySchema),
 });
 export type InventorySummaryDto = z.infer<typeof InventorySummarySchema>;

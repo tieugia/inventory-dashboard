@@ -103,4 +103,21 @@ public class AgingTests
     [Fact]
     public void Net_margin_is_the_gross_margin_less_the_holding_cost_paid_so_far() =>
         Assert.Equal(839m, Aging.NetMargin(grossMargin: 2_610m, holdingCost: 1_771m));
+
+    [Theory]
+    [InlineData(76, false)] // aging in 15 days: outside the window
+    [InlineData(77, true)]  // aging on the 14th day
+    [InlineData(90, true)]  // aging tomorrow
+    [InlineData(91, false)] // already aging
+    public void A_vehicle_is_approaching_aging_when_it_crosses_the_threshold_within_14_days(int ageDays, bool expected) =>
+        Assert.Equal(expected, Aging.IsApproachingAging(ageDays, thresholdDays: 90));
+
+    [Fact]
+    public void The_approaching_window_follows_the_dealership_threshold()
+    {
+        Assert.Equal(new AgeRange(47, 60), Aging.ApproachingRange(thresholdDays: 60));
+        Assert.True(Aging.IsApproachingAging(50, thresholdDays: 60));
+        Assert.False(Aging.IsApproachingAging(80, thresholdDays: 60)); // already aging at a 60-day dealership
+        Assert.Equal(new AgeRange(0, 10), Aging.ApproachingRange(thresholdDays: 10));
+    }
 }

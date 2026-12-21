@@ -157,6 +157,40 @@ public class VehicleListTests : IntegrationTestBase
     }
 
     [Fact]
+    public async Task Summary_warns_about_vehicles_that_become_aging_within_14_days()
+    {
+        var summary = await (await App.Client().GetAsync($"/api/v1/dealerships/{Data.DealerId}/inventory-summary"))
+            .ReadAsync<InventorySummaryResponse>();
+
+        // Only the 90-day Corolla crosses the 90-day line in the next 14 days; the 91-day Ranger already has.
+        Assert.Equal(new ApproachingAgingResponse(14, 1, 77, 90, Aging.DailyHoldingCost(20_000m, TestData.Rate)), summary.ApproachingAging);
+
+        var listed = await ListVehiclesAsync($"?minAge={summary.ApproachingAging.MinAgeDays}&maxAge={summary.ApproachingAging.MaxAgeDays}");
+        Assert.Equal([Data.Age90], listed.Items.Select(vehicle => vehicle.Id));
+    }
+
+    [Fact]
+    public async Task Summary_shows_which_models_hold_the_aging_stock_and_how_fast_they_sell()
+    {
+        var summary = await (await App.Client().GetAsync($"/api/v1/dealerships/{Data.DealerId}/inventory-summary"))
+            .ReadAsync<InventorySummaryResponse>();
+
+        Assert.Equal(["X3", "Ranger", "Corolla"], summary.StockByModel.Select(model => model.Model));
+        Assert.Equal(summary.UnitsInStock, summary.StockByModel.Sum(model => model.UnitsInStock));
+        Assert.Equal(summary.AgingUnits, summary.StockByModel.Sum(model => model.AgingUnits));
+        Assert.Equal(summary.AgingDailyHoldingCost, summary.StockByModel.Sum(model => model.AgingDailyHoldingCost));
+
+        // Both X3s are aging and none sold here in 90 days.
+        Assert.Equal(
+            new ModelStockResponse("BMW", "X3", 2, 2, 2 * Aging.DailyHoldingCost(50_000m, TestData.Rate), null, 0),
+            summary.StockByModel[0]);
+        // Three Rangers in stock, one aging, one sold in the window: 3 / (1 / 90) = 270 days of supply.
+        Assert.Equal(
+            new ModelStockResponse("Ford", "Ranger", 3, 1, Aging.DailyHoldingCost(30_000m, TestData.Rate), 270m, 1),
+            summary.StockByModel[1]);
+    }
+
+    [Fact]
     public async Task Vehicle_detail_explains_its_priority_and_suggests_a_transfer()
     {
         // X3s do not sell at Test Motors but sell well at Other Motors.

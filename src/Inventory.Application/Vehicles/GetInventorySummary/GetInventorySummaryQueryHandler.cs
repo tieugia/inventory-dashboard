@@ -1,5 +1,6 @@
 using Inventory.Application.Abstractions.Messaging;
 using Inventory.Application.Abstractions.Persistence;
+using Inventory.Application.Vehicles.Insights;
 
 namespace Inventory.Application.Vehicles.GetInventorySummary;
 
@@ -29,6 +30,9 @@ public sealed class GetInventorySummaryQueryHandler(
                 unitsInBucket.Sum(metric => metric.HoldingCost));
         }).ToList();
 
+        var salesStats = await inventoryReads.GetModelStatsAsync(today.AddDays(-ModelStatsIndex.WindowDays), cancellationToken);
+        var modelStatsIndex = new ModelStatsIndex(salesStats, [dealership]);
+
         var agingMetrics = vehicleMetrics.Where(metric => metric.IsAging).ToList();
         var agingDailyHoldingCost = agingMetrics.Sum(metric => metric.DailyHoldingCost);
         var agingNetMargin = agingMetrics.Sum(metric => Aging.NetMargin(metric.GrossMargin, metric.HoldingCost));
@@ -53,6 +57,8 @@ public sealed class GetInventorySummaryQueryHandler(
             agingNetMargin,
             agingMetrics.Count == 0 ? null : Aging.DaysUntilMarginGone(agingNetMargin, agingDailyHoldingCost),
             BuildPlanCoverage(agingMetrics),
+            BuildApproachingAging(vehicleMetrics, dealership),
+            BuildStockByModel(vehicleMetrics, dealership, modelStatsIndex),
             bucketSummaries);
     }
 
@@ -72,11 +78,54 @@ public sealed class GetInventorySummaryQueryHandler(
         }).ToList();
     }
 
+    private static ApproachingAgingResponse BuildApproachingAging(
+        IReadOnlyList<VehicleStockMetric> vehicleMetrics, Dealership dealership)
+    {
+        var range = Aging.ApproachingRange(dealership.AgingThresholdDays);
+        var approaching = vehicleMetrics
+            .Where(metric => Aging.IsApproachingAging(metric.AgeDays, dealership.AgingThresholdDays))
+            .ToList();
+
+        return new ApproachingAgingResponse(
+            Aging.ApproachingWindowDays,
+            approaching.Count,
+            range.MinDays,
+            range.MaxDays!.Value,
+            approaching.Sum(metric => metric.DailyHoldingCost));
+    }
+
+    // Most aging units first, so the model where the problem sits is at the top.
+    private static List<ModelStockResponse> BuildStockByModel(
+        IReadOnlyList<VehicleStockMetric> vehicleMetrics, Dealership dealership, ModelStatsIndex modelStatsIndex) =>
+        vehicleMetrics
+            .GroupBy(metric => (Make: metric.Make.Trim().ToUpperInvariant(), Model: metric.Model.Trim().ToUpperInvariant()))
+            .Select(group =>
+            {
+                var first = group.First();
+                var agingUnits = group.Where(metric => metric.IsAging).ToList();
+                return new ModelStockResponse(
+                    first.Make,
+                    first.Model,
+                    group.Count(),
+                    agingUnits.Count,
+                    agingUnits.Sum(metric => metric.DailyHoldingCost),
+                    modelStatsIndex.DaysSupply(dealership.Id, first.Make, first.Model),
+                    modelStatsIndex.Get(dealership.Id, first.Make, first.Model)?.SoldInWindow ?? 0);
+            })
+            .OrderByDescending(model => model.AgingUnits)
+            .ThenByDescending(model => model.AgingDailyHoldingCost)
+            .ThenBy(model => model.Make, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(model => model.Model, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
     private static VehicleStockMetric BuildStockMetric(VehicleRecord record, Dealership dealership, DateOnly today)
     {
         var ageDays = record.Vehicle.AgeDays(today);
         var costAmount = record.Vehicle.CostPrice.Amount;
         return new VehicleStockMetric(
+            record.Vehicle.Make,
+            record.Vehicle.Model,
+            ageDays,
             costAmount,
             Aging.BucketOf(ageDays),
             dealership.IsVehicleAging(ageDays),
@@ -87,6 +136,9 @@ public sealed class GetInventorySummaryQueryHandler(
     }
 
     private sealed record VehicleStockMetric(
+        string Make,
+        string Model,
+        int AgeDays,
         decimal CostPrice,
         AgeBucket Bucket,
         bool IsAging,

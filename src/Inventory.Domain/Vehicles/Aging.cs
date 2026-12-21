@@ -16,6 +16,22 @@ public static class Aging
 
     public static bool IsAging(int ageDays, int thresholdDays) => ageDays > thresholdDays;
 
+    /// <summary>How far ahead the dashboard warns that a vehicle is about to become aging.</summary>
+    public const int ApproachingWindowDays = 14;
+
+    /// <summary>
+    /// The ages that become aging within the window: a vehicle at the threshold is aging tomorrow,
+    /// one at threshold - window + 1 is aging on the last day of the window.
+    /// </summary>
+    public static AgeRange ApproachingRange(int thresholdDays, int windowDays = ApproachingWindowDays) =>
+        new(Math.Max(0, thresholdDays - windowDays + 1), thresholdDays);
+
+    public static bool IsApproachingAging(int ageDays, int thresholdDays, int windowDays = ApproachingWindowDays)
+    {
+        var range = ApproachingRange(thresholdDays, windowDays);
+        return ageDays >= range.MinDays && ageDays <= range.MaxDays;
+    }
+
     public static AgeBucket BucketOf(int ageDays) => ageDays switch
     {
         <= 30 => AgeBucket.Days0To30,
