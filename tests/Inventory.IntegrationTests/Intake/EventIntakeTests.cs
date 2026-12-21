@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Inventory.Application.Actions;
+using Inventory.Application.Actions.GetActionEffectiveness;
 using Inventory.Application.Intake.RecordEvent;
 using Inventory.Application.Vehicles.GetActionQueue;
 using Inventory.Application.Vehicles.GetInventorySummary;
@@ -164,5 +165,32 @@ public class EventIntakeTests : IntegrationTestBase
         var future = await SendAsync(
             new { type = "vehicle_sold", vin = await VinOfAsync(Data.Age91), soldOn = TestApp.Today.AddDays(1) }, "k");
         Assert.Equal(HttpStatusCode.BadRequest, future.StatusCode);
+    }
+
+    [Fact]
+    public async Task Effectiveness_shows_how_often_the_suggestion_is_taken_and_how_soon_a_done_action_sells()
+    {
+        // The system suggests a price cut for the 91-day Ranger: one manager follows it, it is approved, done, and sold.
+        var followed = await (await App.Client("lan").PostJsonAsync(
+            $"/api/v1/vehicles/{Data.Age91}/actions", new { type = "price_reduction", targetPrice = 32_000m })).ReadAsync<ActionResponse>();
+        await App.Client("minh").PatchJsonAsync($"/api/v1/actions/{followed.Id}", new { status = "approved" }, "\"1\"");
+        await App.Client("minh").PatchJsonAsync($"/api/v1/actions/{followed.Id}", new { status = "done" }, "\"2\"");
+        await SendAsync(new { type = "vehicle_sold", vin = await VinOfAsync(Data.Age91) }, "sale-after-cut");
+
+        // For the 120-day X3 the system suggests a transfer; the manager wholesales instead.
+        await App.Client("lan").PostJsonAsync($"/api/v1/vehicles/{Data.Age120}/actions", new { type = "wholesale" });
+
+        var response = await App.Client().GetAsync($"/api/v1/dealerships/{Data.DealerId}/action-effectiveness");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var effectiveness = await response.ReadAsync<ActionEffectivenessResponse>();
+        Assert.Equal(InventoryPolicy.Default.Version, effectiveness.PolicyVersion);
+        Assert.Equal(new SuggestionAdherence(WithSuggestion: 2, Followed: 1, FollowRate: 0.5m), effectiveness.Suggestions);
+        Assert.Equal(
+            new ActionTypeEffectiveness(ActionType.PriceReduction, Logged: 1, Open: 0, Done: 1, Cancelled: 0, SoldAfterDone: 1, AverageDaysToSale: 0m),
+            effectiveness.ByType.Single(row => row.Type == ActionType.PriceReduction));
+        Assert.Equal(1, effectiveness.ByType.Single(row => row.Type == ActionType.Wholesale).Open);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await App.Client().GetAsync("/api/v1/dealerships/9999/action-effectiveness")).StatusCode);
     }
 }

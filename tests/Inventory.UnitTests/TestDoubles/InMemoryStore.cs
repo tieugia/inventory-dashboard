@@ -54,6 +54,13 @@ internal sealed class InMemoryStore
     Task<IReadOnlyList<VehicleAction>> IActionReadRepository.ListByVehicleAsync(VehicleId vehicleId, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<VehicleAction>>(Actions.Where(action => action.VehicleId == vehicleId).ToList());
 
+    Task<IReadOnlyList<ActionOutcome>> IActionReadRepository.ListOutcomesAsync(DealershipId dealershipId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<ActionOutcome>>(
+            (from action in Actions
+             join vehicle in Vehicles.Where(vehicle => vehicle.DealershipId == dealershipId) on action.VehicleId equals vehicle.Id
+             select new ActionOutcome(action.Type, action.Status, action.SuggestedType, action.UpdatedAt, vehicle.Status, vehicle.SoldOn))
+            .ToList());
+
     Task<IReadOnlyList<ActionEvent>> IActionReadRepository.ListEventsAsync(ActionId actionId, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<ActionEvent>>(Events.Where(auditEvent => auditEvent.ActionId == actionId).ToList());
 

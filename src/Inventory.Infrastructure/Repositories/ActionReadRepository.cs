@@ -19,6 +19,17 @@ internal sealed class ActionReadRepository(InventoryDbContext dbContext) : IActi
             .ThenByDescending(action => action.Id)
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<ActionOutcome>> ListOutcomesAsync(DealershipId dealershipId, CancellationToken cancellationToken) =>
+        await dbContext.VehicleActions
+            .AsNoTracking()
+            .Join(
+                dbContext.Vehicles.AsNoTracking().Where(vehicle => vehicle.DealershipId == dealershipId),
+                action => action.VehicleId,
+                vehicle => vehicle.Id,
+                (action, vehicle) => new ActionOutcome(
+                    action.Type, action.Status, action.SuggestedType, action.UpdatedAt, vehicle.Status, vehicle.SoldOn))
+            .ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<ActionEvent>> ListEventsAsync(ActionId actionId, CancellationToken cancellationToken) =>
         await dbContext.ActionEvents
             .AsNoTracking()
