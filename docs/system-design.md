@@ -15,7 +15,27 @@ A dealership manager opens the dashboard, picks **one dealership**, and can:
 | A vehicle is *aging* from day 91. Day 90 is still normal. | Matches the assessment definition. All seeded dealerships use 90 days. |
 | Age is counted in calendar days in the dealership's own time zone. | A vehicle should not change status at someone else's midnight. |
 | A vehicle can have **only one open action** at a time. | The next step for a vehicle is never ambiguous. |
-| Sold vehicles can still be searched but cannot get a new action. | There is nothing left to do with sold stock. |
+| Sold and wholesaled vehicles can still be searched but cannot get a new action. | There is nothing left to do with stock that has left. |
+| Only aging vehicles get a **priority score**. All other stock scores 0. | A vehicle that needs no action yet must never outrank one that does. |
+| The person who proposed an action cannot approve it. | Separation of duties: a second person checks every action before it is carried out. |
+| Marking an action **done** changes the vehicle. A price reduction sets the new list price, a wholesale takes the vehicle out of stock, a transfer moves it to the target dealership. | Otherwise a completed wholesale or transfer would come back the next day as "needs action". |
+
+### How the next step is suggested
+
+For each aging vehicle the system suggests one action. The rules are checked in this order:
+
+| # | When | Suggestion |
+| --- | --- | --- |
+| 1 | Age is at least twice the aging threshold (180 days by default). | **Wholesale** |
+| 2 | Even at today's list price, the next 30 days of holding cost would take the whole gross margin. | **Wholesale** |
+| 3 | The model is slow here (over 90 days of supply, or no sales in 90 days) and another dealership sells it much faster **and has room for it**. | **Transfer** |
+| 4 | The price cut needed to sell, plus the next 30 days of holding cost, would leave no margin. | **Wholesale** |
+| 5 | Otherwise. | **Price reduction** of 3%, plus 1% for every 15 days past the threshold, up to 10% |
+
+Two points about these rules:
+
+- **They look forward.** Holding cost already paid is a sunk cost and is not used to choose the action. Rules 2 and 4 ask what retail can still earn from today.
+- **A transfer needs room at the other end.** The receiving dealership must stay **below 90 days of supply** after the unit arrives, and at no more than half the sender's days of supply. Units with an open transfer to that dealership count as already there. Suggestions for one dealership are worked out together, oldest vehicle first, so each suggested transfer leaves less room for the next vehicle of the same model.
 
 ## Big picture
 
@@ -105,7 +125,12 @@ stateDiagram-v2
 3. To change status, the client sends `PATCH` with the version it last saw in the `If-Match` header:
    - no `If-Match` → **428 Precondition Required**
    - someone else changed it first → **412 Precondition Failed**, and the UI reloads the latest version
-4. After every change, the UI refreshes its cached inventory and action data. The history shows who changed what and when.
+   - the person who proposed the action tries to approve it → **422**, code `self_approval_not_allowed`
+4. When an action is marked **done**, the vehicle changes in the same database transaction:
+   - **price reduction** → the list price becomes the target price
+   - **wholesale** → the vehicle gets the status `wholesaled` and leaves stock. This is a separate status from `sold`, so an auction is not counted as a retail sale when days of supply is calculated.
+   - **transfer** → the vehicle moves to the target dealership and keeps its stocked-on date. A transfer that was proposed without a target cannot be completed (**422**, code `transfer_target_missing`).
+5. After every change, the UI refreshes its cached inventory and action data. The history shows who changed what and when.
 
 ## Running in production
 
@@ -131,8 +156,40 @@ I used an AI coding agent as a design partner before any code was written, and I
 
 The agent was most useful for listing options and their costs quickly. It was least reliable at stopping: it kept adding layers and abstractions, so each proposal was accepted only after I could say which requirement it served.
 
+## Assumptions
+
+The assignment leaves these points open. This is what the system assumes.
+
+**Age and stock**
+
+- Age is counted from the **stocked-on date**, the day the vehicle arrived at the first dealership in the group. A transfer does not reset it: for a group, a car that moved between two of its lots is still the same aging car.
+- Vehicles in transit, demonstrators and loan cars are not modelled. Every vehicle is either in stock, sold or wholesaled.
+- New and used vehicles are treated the same. Used stock usually has a shorter threshold (45 to 60 days). The threshold is stored per dealership, so this can be set today, but not per vehicle type.
+- The 90-day line matters in practice because floorplan lenders often ask for part of the loan back at fixed ages (for example 90 and 180 days). These repayment dates are not modelled.
+- A vehicle is marked as an **older model year** when its model year is earlier than the current calendar year. The real date a new model year goes on sale differs by brand.
+
+**Money**
+
+- **Holding cost** is floorplan interest only: cost price × the dealership's yearly rate ÷ 365, per day. Depreciation, insurance and lot costs are not included, so the real cost of holding is higher.
+- **Margin** is list price minus cost price. The real sale price is usually lower than the list price, and manufacturer incentives or holdback are not included. "Net margin left" is gross margin minus holding cost paid so far, and is an estimate for the same reasons.
+- The retail path is costed over **30 days**: a suggested price cut is assumed to sell the vehicle within 30 days. This is a fixed number, not a forecast per model.
+- The **wholesale price** is not modelled. The system says when retail no longer pays, not what the auction will pay.
+
+**Demand and transfers**
+
+- **Days of supply** = units in stock ÷ units sold in the last 90 days × 90, per model and dealership. Only retail sales count.
+- **Transfers** cost nothing and take no time in the model. The receiving dealership's room is checked, but transport cost and days in transit are not. Only transfers that are already proposed count as on their way; suggestions that other dealerships have not acted on do not.
+- "**Aging soon**" means the vehicle crosses its dealership's threshold within 14 days.
+
+**Data**
+
+- "Real time" means every request reads the current data from the database. There is no API to receive or sell a vehicle: the demo data is seeded. A real system would receive `VehicleReceived` and `VehicleSold` events from the dealer management system.
+
 ## Known limits and next steps
 
 - **Sorting by priority.** Sorting by stored fields (such as age) is paged in the database. Sorting by computed values (priority, holding cost) scores all matches first. The Action Queue loads vehicles in pages of 100 and sorts them in the browser, which is fine for demo-sized data. For large fleets, precompute scores in the database and index them.
 - **Single instance.** SQLite suits one API instance. More users writing at once would need a server database such as PostgreSQL.
-- **Real authentication.** A real deployment needs verified logins and checks that a user can only see their own dealerships.
+- **Real authentication.** The `X-User` header is for the demo only: anyone can send any name, so the rule that the proposer cannot approve is only as strong as that header. A real deployment needs verified logins, roles (who may propose, who may approve) and checks that a user can only see their own dealerships.
+- **Vehicle changes are not versioned.** Actions use a version check, but a vehicle does not. Two completed actions cannot overlap on one vehicle because it can only have one open action, but an import that edits a vehicle at the same moment could.
+- **Trends over time.** The dashboard shows today's stock. A chart of aging stock over time needs a daily snapshot table, which does not exist yet.
+- **Transfer cost and wholesale price.** Both are needed to compare a transfer or an auction with a price cut in money, and both are missing (see Assumptions).
