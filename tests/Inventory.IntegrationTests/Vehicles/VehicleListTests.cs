@@ -36,6 +36,7 @@ public class VehicleListTests : IntegrationTestBase
         Assert.Equal(13.70m, oldest.DailyHoldingCost);
         Assert.Equal(5_000m - oldest.HoldingCost, oldest.NetMargin);
         Assert.Equal(164, oldest.DaysUntilMarginGone);
+        Assert.Equal(TestApp.Today.Year > 2025, oldest.IsPriorModelYear); // seeded as model year 2025
     }
 
     [Fact]

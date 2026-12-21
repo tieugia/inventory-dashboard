@@ -33,6 +33,7 @@ public class InsightFormatterTests
         ageDays,
         Aging.BucketOf(ageDays),
         Aging.IsAging(ageDays, Dealer.AgingThresholdDays),
+        false,
         holdingCost,
         Aging.DailyHoldingCost(30_000m, Dealer.FloorplanRate),
         3_000m - holdingCost,

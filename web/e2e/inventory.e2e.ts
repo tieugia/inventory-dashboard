@@ -24,7 +24,7 @@ test.describe('inventory filters', () => {
         // Use whatever make the first seeded vehicle has, so the test does not depend on the demo catalog.
         const firstVehicleName = await vehicleNames.first().innerText();
         const make = firstVehicleName.split(' ')[0] ?? '';
-        await page.getByLabel('Filter by make').fill(make);
+        await page.getByLabel('Filter by make').selectOption(make);
 
         await expect(page).toHaveURL(new RegExp(`make=${make}`));
         await expect.poll(() => unitCount(page)).toBeLessThan(totalBefore);

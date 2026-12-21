@@ -6,6 +6,7 @@ import { ActionStatusBadge } from '@/features/actions/ui/action-status-badge';
 import { ActionTransitionControls } from '@/features/actions/ui/action-transition-controls';
 import { useActiveDealership } from '@/features/dealerships/api/dealership.queries';
 import { useActionQueueQuery, useInventorySummaryQuery } from '@/features/inventory/api/inventory.queries';
+import { ModelYearBadge } from '@/features/inventory/ui/model-year-badge';
 import { PriorityBadge } from '@/features/inventory/ui/priority-badge';
 import { cn } from '@/shared/lib/cn';
 import { formatCurrency, formatDays, formatMarginRunway } from '@/shared/lib/format';
@@ -239,9 +240,10 @@ function ActionsQueuePage() {
                                                     {vehicle.trim}
                                                 </span>
                                             )}
-                                            <span className="rounded-md bg-surface-muted px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground">
-                                                {vehicle.year}
-                                            </span>
+                                            <ModelYearBadge
+                                                year={vehicle.year}
+                                                isPriorModelYear={vehicle.isPriorModelYear}
+                                            />
                                             <Badge
                                                 variant="critical"
                                                 className="tabular px-2 py-0 text-[10px]"

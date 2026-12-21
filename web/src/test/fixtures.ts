@@ -109,6 +109,7 @@ export function buildVehicle(overrides: Partial<VehicleSummaryDto> = {}): Vehicl
         ageDays: 120,
         ageBucket: '90+',
         isAging: true,
+        isPriorModelYear: false,
         costPrice: 24000,
         listPrice: 27500,
         holdingCost: 630,

@@ -7,6 +7,7 @@ import { CreateActionDialog } from '@/features/actions/ui/create-action-dialog';
 import { OpenActionCard } from '@/features/actions/ui/open-action-card';
 import { RecommendationCard } from '@/features/actions/ui/recommendation-card';
 import { useVehicleDetailQuery } from '@/features/inventory/api/inventory.queries';
+import { ModelYearBadge } from '@/features/inventory/ui/model-year-badge';
 import { PriorityBadge } from '@/features/inventory/ui/priority-badge';
 import { PriorityBreakdown } from '@/features/inventory/ui/priority-breakdown';
 import { VehicleMetricTiles } from '@/features/inventory/ui/vehicle-metric-tiles';
@@ -107,7 +108,10 @@ export function VehicleDetailSheet({ vehicleId, onClose }: VehicleDetailSheetPro
                                             <span className="rounded bg-surface-muted px-1.5 py-0.5 font-mono text-[11px] text-foreground">
                                                 {detail.vehicle.vin}
                                             </span>
-                                            <span>{detail.vehicle.year}</span>
+                                            <ModelYearBadge
+                                                year={detail.vehicle.year}
+                                                isPriorModelYear={detail.vehicle.isPriorModelYear}
+                                            />
                                             {detail.vehicle.status === 'sold' ? (
                                                 <Badge variant="healthy">
                                                     Sold {formatDate(detail.vehicle.soldOn)}

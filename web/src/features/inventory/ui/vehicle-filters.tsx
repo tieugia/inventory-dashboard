@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
-import { RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
+import { useState } from 'react';
+import { RotateCcw, SlidersHorizontal } from 'lucide-react';
 import { AGE_BUCKETS, VEHICLE_SORT_OPTIONS } from '@/features/inventory/model/inventory.constants';
 import type {
     AgeBucket,
+    ModelStockDto,
     NormalizedVehicleSearchParams,
     VehicleSort,
     VehicleStatusFilter,
@@ -17,51 +18,69 @@ import { Switch } from '@/shared/ui/switch';
 import { Tabs, TabsList, TabsTrigger } from '@/shared/ui/tabs';
 import { SimpleTooltip } from '@/shared/ui/tooltip';
 
+const SELECT_CLASS =
+    'h-9 w-full rounded-lg border border-border bg-surface px-3 py-1.5 text-sm text-foreground shadow-xs transition-colors hover:border-border-strong focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25 focus-visible:outline-none sm:w-48';
+
+interface MakeOption {
+    value: string;
+    label: string;
+}
+
+interface ModelOption extends MakeOption {
+    make: string;
+}
+
+/**
+ * Builds the make and model choices from the dealership's stock, so a filter can only be a value that exists.
+ * A make or model already in the URL is kept as a choice even when no unit of it is in stock.
+ */
+function buildModelOptions(
+    stockByModel: ModelStockDto[],
+    params: NormalizedVehicleSearchParams,
+    showCounts: boolean,
+): { makes: MakeOption[]; models: ModelOption[] } {
+    const withCount = (name: string, units: number) => (showCounts ? `${name} (${units})` : name);
+
+    const unitsByMake = new Map<string, number>();
+    for (const item of stockByModel) {
+        unitsByMake.set(item.make, (unitsByMake.get(item.make) ?? 0) + item.unitsInStock);
+    }
+    if (params.make && !unitsByMake.has(params.make)) unitsByMake.set(params.make, 0);
+
+    const makes = [...unitsByMake.entries()]
+        .sort(([first], [second]) => first.localeCompare(second))
+        .map(([make, units]) => ({ value: make, label: withCount(make, units) }));
+
+    const models = stockByModel
+        .filter((item) => !params.make || item.make === params.make)
+        .sort((first, second) => first.model.localeCompare(second.model))
+        .map((item) => ({
+            value: item.model,
+            make: item.make,
+            label: withCount(params.make ? item.model : `${item.make} ${item.model}`, item.unitsInStock),
+        }));
+    if (params.model && !models.some((option) => option.value === params.model)) {
+        models.unshift({ value: params.model, make: params.make ?? '', label: params.model });
+    }
+
+    return { makes, models };
+}
+
 interface VehicleFiltersProps {
     params: NormalizedVehicleSearchParams;
+    /** In-stock units per model at this dealership; the make and model choices come from it. */
+    stockByModel?: ModelStockDto[];
     onChange: (patch: Partial<NormalizedVehicleSearchParams>) => void;
     onReset: () => void;
 }
 
-export function VehicleFilters({ params, onChange, onReset }: VehicleFiltersProps) {
-    const [makeInput, setMakeInput] = useState(params.make ?? '');
-    const [modelInput, setModelInput] = useState(params.model ?? '');
-    const [syncedMake, setSyncedMake] = useState(params.make);
-    const [syncedModel, setSyncedModel] = useState(params.model);
+export function VehicleFilters({ params, stockByModel = [], onChange, onReset }: VehicleFiltersProps) {
     const [customRangeOpen, setCustomRangeOpen] = useState(false);
-
-    if (syncedMake !== params.make) {
-        setSyncedMake(params.make);
-        setMakeInput(params.make ?? '');
-    }
-
-    if (syncedModel !== params.model) {
-        setSyncedModel(params.model);
-        setModelInput(params.model ?? '');
-    }
-
-    useEffect(() => {
-        const timer = window.setTimeout(() => {
-            const normalizedMake = makeInput.trim() || undefined;
-            if (normalizedMake !== (params.make || undefined)) {
-                onChange({ make: normalizedMake, page: 1 });
-            }
-        }, 250);
-        return () => window.clearTimeout(timer);
-    }, [makeInput, params.make, onChange]);
-
-    useEffect(() => {
-        const timer = window.setTimeout(() => {
-            const normalizedModel = modelInput.trim() || undefined;
-            if (normalizedModel !== (params.model || undefined)) {
-                onChange({ model: normalizedModel, page: 1 });
-            }
-        }, 250);
-        return () => window.clearTimeout(timer);
-    }, [modelInput, params.model, onChange]);
 
     const status = params.status ?? 'in_stock';
     const ageFiltersDisabled = status !== 'in_stock';
+    // The counts are units in stock, so they are only shown while the list shows stock.
+    const { makes, models } = buildModelOptions(stockByModel, params, status === 'in_stock');
 
     const activeFilterCount = [
         params.make,
@@ -114,25 +133,43 @@ export function VehicleFilters({ params, onChange, onReset }: VehicleFiltersProp
                         </TabsList>
                     </Tabs>
 
-                    <div className="w-full sm:w-44">
-                        <Input
-                            aria-label="Filter by make"
-                            placeholder="Make (e.g. Toyota)"
-                            value={makeInput}
-                            onChange={(event) => setMakeInput(event.target.value)}
-                            leftIcon={<Search className="size-3.5" />}
-                        />
-                    </div>
+                    <select
+                        aria-label="Filter by make"
+                        value={params.make ?? ''}
+                        onChange={(event) =>
+                            onChange({ make: event.target.value || undefined, model: undefined, page: 1 })
+                        }
+                        className={SELECT_CLASS}
+                    >
+                        <option value="">All makes</option>
+                        {makes.map((option) => (
+                            <option key={option.value} value={option.value}>
+                                {option.label}
+                            </option>
+                        ))}
+                    </select>
 
-                    <div className="w-full sm:w-44">
-                        <Input
-                            aria-label="Filter by model"
-                            placeholder="Model (e.g. RAV4)"
-                            value={modelInput}
-                            onChange={(event) => setModelInput(event.target.value)}
-                            leftIcon={<Search className="size-3.5" />}
-                        />
-                    </div>
+                    <select
+                        aria-label="Filter by model"
+                        value={params.model ?? ''}
+                        onChange={(event) => {
+                            const selected = models.find((option) => option.value === event.target.value);
+                            onChange({
+                                model: selected?.value,
+                                // Picking a model also fixes its make, so the two filters cannot contradict.
+                                make: selected?.make ?? params.make,
+                                page: 1,
+                            });
+                        }}
+                        className={SELECT_CLASS}
+                    >
+                        <option value="">All models</option>
+                        {models.map((option) => (
+                            <option key={`${option.make} ${option.value}`} value={option.value}>
+                                {option.label}
+                            </option>
+                        ))}
+                    </select>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2.5">

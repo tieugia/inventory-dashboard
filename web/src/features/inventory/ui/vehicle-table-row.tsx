@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { ACTION_TYPE_META } from '@/features/actions/model/action.constants';
 import { ActionStatusBadge } from '@/features/actions/ui/action-status-badge';
 import type { VehicleSummaryDto } from '@/features/inventory/model/inventory.schemas';
+import { ModelYearBadge } from '@/features/inventory/ui/model-year-badge';
 import { PriorityBadge } from '@/features/inventory/ui/priority-badge';
 import { cn } from '@/shared/lib/cn';
 import { formatCurrency, formatDate, formatDays } from '@/shared/lib/format';
@@ -72,9 +73,7 @@ export function VehicleTableRow({ vehicle, onSelect }: VehicleTableRowProps) {
                         {vehicle.trim && (
                             <span className="text-xs text-muted-foreground">{vehicle.trim}</span>
                         )}
-                        <span className="rounded-md bg-surface-muted px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground">
-                            {vehicle.year}
-                        </span>
+                        <ModelYearBadge year={vehicle.year} isPriorModelYear={vehicle.isPriorModelYear} />
                     </div>
                     <VinCopyButton vin={vehicle.vin} />
                 </div>

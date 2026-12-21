@@ -110,6 +110,7 @@ export const VehicleSummarySchema = z.object({
     ageDays: z.number().int(),
     ageBucket: AgeBucketSchema,
     isAging: z.boolean(),
+    isPriorModelYear: z.boolean(),
     costPrice: z.number(),
     listPrice: z.number(),
     holdingCost: z.number(),

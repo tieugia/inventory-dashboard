@@ -4,6 +4,7 @@ public sealed record VehicleInsight(
     int AgeDays,
     AgeBucket Bucket,
     bool IsAging,
+    bool IsPriorModelYear,
     decimal HoldingCost,
     decimal DailyHoldingCost,
     decimal NetMargin,

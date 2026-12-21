@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
 import { Building2 } from 'lucide-react';
 import { useActiveDealership } from '@/features/dealerships/api/dealership.queries';
-import { useVehiclesQuery } from '@/features/inventory/api/inventory.queries';
+import { useInventorySummaryQuery, useVehiclesQuery } from '@/features/inventory/api/inventory.queries';
 import {
     VehicleSearchParamsSchema,
     type NormalizedVehicleSearchParams,
@@ -27,6 +27,7 @@ function InventoryPage() {
 
     const { activeDealership, isLoading: dealersLoading } = useActiveDealership();
     const vehiclesQuery = useVehiclesQuery(activeDealership?.id ?? null, search);
+    const summaryQuery = useInventorySummaryQuery(activeDealership?.id ?? null);
 
     const updateSearch = useCallback(
         (patch: Partial<NormalizedVehicleSearchParams>) => {
@@ -80,7 +81,12 @@ function InventoryPage() {
                 </div>
             </div>
 
-            <VehicleFilters params={search} onChange={updateSearch} onReset={resetFilters} />
+            <VehicleFilters
+                params={search}
+                stockByModel={summaryQuery.data?.stockByModel}
+                onChange={updateSearch}
+                onReset={resetFilters}
+            />
 
             {vehiclesQuery.error ? (
                 <ErrorBanner error={vehiclesQuery.error} onRetry={() => vehiclesQuery.refetch()} />

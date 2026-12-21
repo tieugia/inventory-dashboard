@@ -43,6 +43,8 @@ public static class InsightCalculator
             ageDays,
             Aging.BucketOf(ageDays),
             isInStock && facts.IsAging,
+            // A new model year is on sale, so this unit loses value faster than its age alone suggests.
+            isInStock && vehicle.Year < today.Year,
             holdingCost,
             dailyHoldingCost,
             netMargin,

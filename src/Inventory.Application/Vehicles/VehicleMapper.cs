@@ -22,6 +22,7 @@ internal static class VehicleMapper
             insight.AgeDays,
             Aging.BucketLabel(insight.Bucket),
             insight.IsAging,
+            insight.IsPriorModelYear,
             vehicle.CostPrice.Amount,
             vehicle.ListPrice.Amount,
             insight.HoldingCost,

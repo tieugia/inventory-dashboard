@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { VehicleFilters } from '@/features/inventory/ui/vehicle-filters';
@@ -72,6 +72,84 @@ describe('VehicleFilters', () => {
         expect(screen.getByRole('button', { name: '90+d' })).toBeDisabled();
         expect(screen.getByRole('switch', { name: /aging only/i })).toBeDisabled();
         expect(screen.getByRole('button', { name: 'Custom range' })).toBeDisabled();
+    });
+
+    const stockByModel = [
+        {
+            make: 'Mazda',
+            model: 'CX-5',
+            unitsInStock: 6,
+            agingUnits: 5,
+            agingDailyHoldingCost: 36,
+            daysSupply: 180,
+            soldLast90Days: 3,
+        },
+        {
+            make: 'Mazda',
+            model: 'Mazda3',
+            unitsInStock: 2,
+            agingUnits: 0,
+            agingDailyHoldingCost: 0,
+            daysSupply: 40,
+            soldLast90Days: 5,
+        },
+        {
+            make: 'Toyota',
+            model: 'Camry',
+            unitsInStock: 30,
+            agingUnits: 0,
+            agingDailyHoldingCost: 0,
+            daysSupply: 45,
+            soldLast90Days: 60,
+        },
+    ];
+
+    it('offers only the makes and models in stock, each with its unit count', async () => {
+        const user = userEvent.setup();
+        const onChange = vi.fn();
+
+        renderWithProviders(
+            <VehicleFilters
+                params={{ status: 'in_stock', sort: '-age', page: 1, pageSize: 25 }}
+                stockByModel={stockByModel}
+                onChange={onChange}
+                onReset={vi.fn()}
+            />,
+        );
+
+        const makeSelect = screen.getByRole('combobox', { name: 'Filter by make' });
+        expect(
+            within(makeSelect)
+                .getAllByRole('option')
+                .map((option) => option.textContent),
+        ).toEqual(['All makes', 'Mazda (8)', 'Toyota (30)']);
+
+        await user.selectOptions(makeSelect, 'Mazda');
+        expect(onChange).toHaveBeenCalledWith({ make: 'Mazda', model: undefined, page: 1 });
+
+        // Picking a model before a make sets both, so the filters cannot contradict each other.
+        await user.selectOptions(screen.getByRole('combobox', { name: 'Filter by model' }), 'Camry');
+        expect(onChange).toHaveBeenCalledWith({ model: 'Camry', make: 'Toyota', page: 1 });
+    });
+
+    it('narrows the model choices to the chosen make and keeps a value from the URL selectable', () => {
+        renderWithProviders(
+            <VehicleFilters
+                params={{ status: 'sold', make: 'Mazda', model: 'MX-5', sort: '-age', page: 1, pageSize: 25 }}
+                stockByModel={stockByModel}
+                onChange={vi.fn()}
+                onReset={vi.fn()}
+            />,
+        );
+
+        const modelSelect = screen.getByRole('combobox', { name: 'Filter by model' });
+        // No counts while the list shows sold vehicles: the counts are units in stock.
+        expect(
+            within(modelSelect)
+                .getAllByRole('option')
+                .map((option) => option.textContent),
+        ).toEqual(['All models', 'MX-5', 'CX-5', 'Mazda3']);
+        expect(modelSelect).toHaveValue('MX-5');
     });
 
     it('toggles age bucket filter when clicked', async () => {

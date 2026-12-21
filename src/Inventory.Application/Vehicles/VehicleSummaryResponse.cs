@@ -14,6 +14,7 @@ public sealed record VehicleSummaryResponse(
     int AgeDays,
     string AgeBucket,
     bool IsAging,
+    bool IsPriorModelYear,
     decimal CostPrice,
     decimal ListPrice,
     decimal HoldingCost,

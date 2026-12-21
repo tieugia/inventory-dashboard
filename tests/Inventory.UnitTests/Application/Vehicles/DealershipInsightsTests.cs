@@ -83,4 +83,26 @@ public class DealershipInsightsTests
 
         Assert.Equal(RecommendedTypes(forward, stock), RecommendedTypes(reversed, stock));
     }
+
+    [Theory]
+    [InlineData(2025, true)]  // a 2025 car still in stock in 2026
+    [InlineData(2026, false)]
+    [InlineData(2027, false)] // next model year, delivered early
+    public void A_vehicle_from_an_earlier_model_year_than_today_is_flagged(int modelYear, bool expected)
+    {
+        var record = new VehicleRecord(
+            Vehicle.Create(
+                vin: Vin.From("VIN00000000000099"),
+                dealershipId: Sender.Id,
+                make: "Mazda",
+                model: "CX-5",
+                year: modelYear,
+                stockedOn: Today.AddDays(-40),
+                costPrice: Money.From(28_500m),
+                listPrice: Money.From(32_200m),
+                id: new VehicleId(99)),
+            null);
+
+        Assert.Equal(expected, InsightCalculator.For(record, Sender, Today, Index()).IsPriorModelYear);
+    }
 }

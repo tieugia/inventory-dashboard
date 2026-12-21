@@ -1,12 +1,14 @@
 import { expect, test } from '@playwright/test';
 
-test('overview answers the three stock questions and leads to the vehicles behind them', async ({ page }) => {
+test('overview answers the four stock questions and leads to the vehicles behind them', async ({ page }) => {
     await page.goto('/');
 
     await expect(page.getByRole('heading', { name: 'Inventory overview' })).toBeVisible();
     await expect(page.getByText('Aging after 90d')).toBeVisible();
     await expect(page.getByRole('heading', { name: /How old is the stock\?/ })).toBeVisible();
     await expect(page.getByRole('heading', { name: /Is the aging stock being acted on\?/ })).toBeVisible();
+
+    await expect(page.getByRole('heading', { name: /Which models hold the aging stock\?/ })).toBeVisible();
 
     // The aging band opens the inventory filtered to those vehicles.
     await page.getByRole('button', { name: /Over 90 days/ }).click();
