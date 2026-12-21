@@ -84,6 +84,7 @@ public class ActionWorkflowTests : IntegrationTestBase
     [InlineData("""{ "type": "price_reduction" }""", "targetPrice")]
     [InlineData("""{ "type": "price_reduction", "targetPrice": 40000 }""", "targetPrice")] // above list price
     [InlineData("""{ "type": "promotion", "targetDealershipId": 2 }""", "targetDealershipId")]
+    [InlineData("""{ "type": "transfer" }""", "targetDealershipId")] // a transfer needs a destination
     public async Task Invalid_bodies_are_400(string json, string field)
     {
         var client = App.Client();
@@ -218,21 +219,6 @@ public class ActionWorkflowTests : IntegrationTestBase
         Assert.Equal(0, await InboundX3Async());
     }
 
-    [Fact]
-    public async Task A_transfer_without_a_target_cannot_be_completed_and_stays_approved()
-    {
-        var (_, action) = await ProposeAsync(Data.Age120, new { type = "transfer" });
-        await PatchAsync(action!.Id, new { status = "approved" }, "\"1\"", user: "minh");
-
-        await AssertProblemAsync(
-            await PatchAsync(action.Id, new { status = "done" }, "\"2\"", user: "an"),
-            HttpStatusCode.UnprocessableEntity,
-            "transfer_target_missing");
-
-        var current = await (await App.Client().GetAsync($"/api/v1/actions/{action.Id}")).ReadAsync<ActionResponse>();
-        Assert.Equal(ActionStatus.Approved, current.Status);
-        Assert.Contains(Data.Age120, await StockIdsAsync(Data.DealerId));
-    }
 
     [Fact]
     public async Task Status_change_without_If_Match_is_428()

@@ -26,6 +26,15 @@ public class ActionValidatorTests
     }
 
     [Fact]
+    public void CreateAction_requires_a_target_dealership_for_a_transfer()
+    {
+        var missingTarget = _createValidator.Validate(new CreateActionCommand(1, ActionType.Transfer, null, null, null));
+        Assert.Contains(missingTarget.Errors, error => error.PropertyName == nameof(CreateActionCommand.TargetDealershipId));
+
+        Assert.True(_createValidator.Validate(new CreateActionCommand(1, ActionType.Transfer, null, null, 2)).IsValid);
+    }
+
+    [Fact]
     public void CreateAction_rejects_targetDealership_for_non_transfer_and_overlong_note()
     {
         var result = _createValidator.Validate(new CreateActionCommand(

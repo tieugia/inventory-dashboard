@@ -26,6 +26,12 @@ public sealed class CreateActionCommandValidator : AbstractValidator<CreateActio
             .When(x => x.Type == ActionType.PriceReduction)
             .WithMessage("Required for a price_reduction.");
 
+        // Without a destination the transfer could be approved but never carried out.
+        RuleFor(x => x.TargetDealershipId)
+            .NotNull()
+            .When(x => x.Type == ActionType.Transfer)
+            .WithMessage("Required for a transfer.");
+
         RuleFor(x => x.TargetDealershipId)
             .Null()
             .When(x => x.Type != ActionType.Transfer)
