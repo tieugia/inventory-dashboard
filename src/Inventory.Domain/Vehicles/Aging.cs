@@ -68,6 +68,19 @@ public static class Aging
     public static decimal DailyHoldingCost(decimal costPrice, decimal annualRate) =>
         Math.Round(costPrice * annualRate / 365m, 2, MidpointRounding.AwayFromZero);
 
+    /// <summary>What is left of the gross margin once the holding cost paid so far is taken off. Negative when it is all gone.</summary>
+    public static decimal NetMargin(decimal grossMargin, decimal holdingCost) => grossMargin - holdingCost;
+
+    /// <summary>
+    /// Whole days until the daily holding cost has used up the net margin: 0 when it is already gone,
+    /// null when the vehicle costs nothing to hold.
+    /// </summary>
+    public static int? DaysUntilMarginGone(decimal netMargin, decimal dailyHoldingCost)
+    {
+        if (dailyHoldingCost <= 0) return null;
+        return netMargin <= 0 ? 0 : (int)Math.Floor(netMargin / dailyHoldingCost);
+    }
+
     public static decimal? DaysSupply(int unitsInStock, int unitsSoldInWindow, int windowDays = 90)
     {
         if (unitsSoldInWindow <= 0) return null;

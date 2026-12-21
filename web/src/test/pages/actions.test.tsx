@@ -43,8 +43,13 @@ describe('Action Queue page', () => {
 
         expect(await screen.findByText('Cut the price 4% to $26,500.')).toBeInTheDocument();
         expect(screen.getAllByText('Do this:')).toHaveLength(1);
-        expect(await screen.findByText('$9,800')).toBeInTheDocument();
-        expect(screen.getByText('$31,500')).toBeInTheDocument();
+        // What is at stake looks forward: the daily burn and the margin that is left.
+        expect(await screen.findByText('$63/day')).toBeInTheDocument();
+        expect(screen.getByText('$21,700')).toBeInTheDocument();
+        expect(screen.getByText(/343 days of margin left/)).toBeInTheDocument();
+        expect(screen.getByText(/Already paid: \$9,800 holding cost to date/)).toBeInTheDocument();
+        expect(screen.getAllByText('$5.26/day')).toHaveLength(2);
+        expect(screen.getAllByText(/545 days of margin left/)).toHaveLength(2);
     });
 
     it('shows only the vehicles of the stage named in the URL', async () => {

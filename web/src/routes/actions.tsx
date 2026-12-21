@@ -8,7 +8,7 @@ import { useActiveDealership } from '@/features/dealerships/api/dealership.queri
 import { useActionQueueQuery, useInventorySummaryQuery } from '@/features/inventory/api/inventory.queries';
 import { PriorityBadge } from '@/features/inventory/ui/priority-badge';
 import { cn } from '@/shared/lib/cn';
-import { formatCurrency, formatDays } from '@/shared/lib/format';
+import { formatCurrency, formatDays, formatMarginRunway } from '@/shared/lib/format';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { EmptyState } from '@/shared/ui/empty-state';
@@ -102,15 +102,17 @@ function ActionsQueuePage() {
                 </div>
                 {summary && summary.agingUnits > 0 && (
                     <p className="tabular text-sm text-muted-foreground">
-                        At stake:{' '}
-                        <strong className="text-foreground">
-                            {formatCurrency(summary.agingHoldingCostToDate)}
+                        Burning{' '}
+                        <strong className="text-critical">
+                            {formatCurrency(summary.agingDailyHoldingCost)}/day
                         </strong>{' '}
-                        holding cost to date ·{' '}
-                        <strong className="text-foreground">
-                            {formatCurrency(summary.agingGrossMargin)}
-                        </strong>{' '}
-                        gross margin
+                        on aging stock ·{' '}
+                        <strong className="text-foreground">{formatCurrency(summary.agingNetMargin)}</strong>{' '}
+                        net margin left ({formatMarginRunway(summary.agingDaysUntilMarginGone)})
+                        <span className="block text-[11px] sm:text-right">
+                            Already paid: {formatCurrency(summary.agingHoldingCostToDate)} holding cost to
+                            date
+                        </span>
                     </p>
                 )}
             </div>
@@ -250,10 +252,26 @@ function ActionsQueuePage() {
                                         <div className="tabular flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
                                             <span className="font-mono text-[11px]">{vehicle.vin}</span>
                                             <span>
-                                                Holding cost:{' '}
+                                                Burning{' '}
                                                 <strong className="text-foreground">
-                                                    {formatCurrency(vehicle.holdingCost)}
+                                                    {formatCurrency(vehicle.dailyHoldingCost, {
+                                                        decimals: 2,
+                                                    })}
+                                                    /day
                                                 </strong>
+                                            </span>
+                                            <span>
+                                                Net margin left:{' '}
+                                                <strong
+                                                    className={
+                                                        vehicle.netMargin <= 0
+                                                            ? 'text-critical'
+                                                            : 'text-foreground'
+                                                    }
+                                                >
+                                                    {formatCurrency(vehicle.netMargin)}
+                                                </strong>{' '}
+                                                ({formatMarginRunway(vehicle.daysUntilMarginGone)})
                                             </span>
                                             <span>
                                                 List price:{' '}

@@ -17,6 +17,9 @@ public sealed record VehicleSummaryResponse(
     decimal CostPrice,
     decimal ListPrice,
     decimal HoldingCost,
+    decimal DailyHoldingCost,
+    decimal NetMargin,
+    int? DaysUntilMarginGone,
     int PriorityScore,
     string? RecommendedAction,
     OpenActionResponse? OpenAction);

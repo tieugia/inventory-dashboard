@@ -30,6 +30,8 @@ public sealed class GetInventorySummaryQueryHandler(
         }).ToList();
 
         var agingMetrics = vehicleMetrics.Where(metric => metric.IsAging).ToList();
+        var agingDailyHoldingCost = agingMetrics.Sum(metric => metric.DailyHoldingCost);
+        var agingNetMargin = agingMetrics.Sum(metric => Aging.NetMargin(metric.GrossMargin, metric.HoldingCost));
         var agingShare = vehicleMetrics.Count == 0
             ? 0
             : Math.Round(agingMetrics.Count / (decimal)vehicleMetrics.Count, 3);
@@ -44,10 +46,12 @@ public sealed class GetInventorySummaryQueryHandler(
             vehicleMetrics.Sum(metric => metric.CostPrice),
             vehicleMetrics.Sum(metric => metric.HoldingCost),
             vehicleMetrics.Sum(metric => metric.DailyHoldingCost),
-            agingMetrics.Sum(metric => metric.DailyHoldingCost),
+            agingDailyHoldingCost,
             agingMetrics.Count(metric => metric.OpenActionStatus is null),
             agingMetrics.Sum(metric => metric.HoldingCost),
             agingMetrics.Sum(metric => metric.GrossMargin),
+            agingNetMargin,
+            agingMetrics.Count == 0 ? null : Aging.DaysUntilMarginGone(agingNetMargin, agingDailyHoldingCost),
             BuildPlanCoverage(agingMetrics),
             bucketSummaries);
     }

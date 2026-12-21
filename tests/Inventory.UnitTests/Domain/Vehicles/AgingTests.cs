@@ -85,4 +85,22 @@ public class AgingTests
         Assert.Equal(270m, Aging.DaysSupply(3, 1, 90));
         Assert.Null(Aging.DaysSupply(5, 0, 90)); // nothing sold: unlimited supply
     }
+
+    [Theory]
+    [InlineData(839, 6.68, 125)]  // 839 / 6.68 = 125.6 -> 125 whole days left
+    [InlineData(6.68, 6.68, 1)]
+    [InlineData(6.67, 6.68, 0)]   // less than one day of cost left
+    [InlineData(0, 6.68, 0)]
+    [InlineData(-500, 6.68, 0)]   // already gone
+    public void Days_until_the_margin_is_gone_counts_whole_days_of_holding_cost_the_net_margin_still_covers(
+        double netMargin, double dailyCost, int expectedDays) =>
+        Assert.Equal(expectedDays, Aging.DaysUntilMarginGone((decimal)netMargin, (decimal)dailyCost));
+
+    [Fact]
+    public void A_vehicle_that_costs_nothing_to_hold_has_no_margin_deadline() =>
+        Assert.Null(Aging.DaysUntilMarginGone(1_000m, 0m));
+
+    [Fact]
+    public void Net_margin_is_the_gross_margin_less_the_holding_cost_paid_so_far() =>
+        Assert.Equal(839m, Aging.NetMargin(grossMargin: 2_610m, holdingCost: 1_771m));
 }

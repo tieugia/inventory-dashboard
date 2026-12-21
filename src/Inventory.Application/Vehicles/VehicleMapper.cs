@@ -25,6 +25,9 @@ internal static class VehicleMapper
             vehicle.CostPrice.Amount,
             vehicle.ListPrice.Amount,
             insight.HoldingCost,
+            insight.DailyHoldingCost,
+            insight.NetMargin,
+            insight.DaysUntilMarginGone,
             insight.Priority.Score,
             InsightFormatter.FormatInstruction(insight),
             record.OpenAction is { } openAction

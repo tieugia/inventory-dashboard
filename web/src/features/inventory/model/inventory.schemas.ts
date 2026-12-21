@@ -59,6 +59,8 @@ export const InventorySummarySchema = z.object({
     agingUnitsWithoutAction: z.number().int(),
     agingHoldingCostToDate: z.number(),
     agingGrossMargin: z.number(),
+    agingNetMargin: z.number(),
+    agingDaysUntilMarginGone: z.number().int().nullable(),
     agingPlanCoverage: z.array(AgingPlanStageSchema),
     buckets: z.array(AgeBucketSummarySchema),
 });
@@ -89,6 +91,9 @@ export const VehicleSummarySchema = z.object({
     costPrice: z.number(),
     listPrice: z.number(),
     holdingCost: z.number(),
+    dailyHoldingCost: z.number(),
+    netMargin: z.number(),
+    daysUntilMarginGone: z.number().int().nullable(),
     priorityScore: z.number().int(),
     recommendedAction: z.string().nullable(),
     openAction: OpenActionSchema.nullable(),

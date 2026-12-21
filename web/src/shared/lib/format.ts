@@ -62,6 +62,13 @@ export function formatDays(days: number | null | undefined): string {
     return `${Math.round(days)}d`;
 }
 
+/** How long the net margin still covers the daily holding cost, as a short phrase. */
+export function formatMarginRunway(days: number | null | undefined): string {
+    if (days === null || days === undefined || Number.isNaN(days)) return 'no margin deadline';
+    if (days <= 0) return 'margin already gone';
+    return days === 1 ? '1 day of margin left' : `${formatNumber(days)} days of margin left`;
+}
+
 export function formatDate(isoDate: string | null | undefined): string {
     if (!isoDate) return '—';
     // Append T00:00:00 for plain YYYY-MM-DD dates so local timezone never shifts the day backward.

@@ -129,7 +129,7 @@ export function VehicleTable({
                                 currentSort={sort}
                                 onSortChange={onSortChange}
                                 align="right"
-                                helpText="Current list price, purchase cost, and gross margin."
+                                helpText="Current list price, purchase cost and gross margin. Net left is the gross margin minus the holding cost already paid, estimated at list price."
                             >
                                 Price &amp; margin
                             </SortableHeader>

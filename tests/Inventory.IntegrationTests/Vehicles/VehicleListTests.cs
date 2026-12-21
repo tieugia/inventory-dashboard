@@ -31,6 +31,11 @@ public class VehicleListTests : IntegrationTestBase
         Assert.Equal("90+", oldest.AgeBucket);
         Assert.True(oldest.IsAging);
         Assert.Equal(Aging.HoldingCost(50_000m, TestData.Rate, 200), oldest.HoldingCost);
+
+        // Forward-looking: 5,000 gross - 2,739.73 paid = 2,260.27 left, burning 13.70 a day -> 164 days.
+        Assert.Equal(13.70m, oldest.DailyHoldingCost);
+        Assert.Equal(5_000m - oldest.HoldingCost, oldest.NetMargin);
+        Assert.Equal(164, oldest.DaysUntilMarginGone);
     }
 
     [Fact]
@@ -143,6 +148,8 @@ public class VehicleListTests : IntegrationTestBase
         Assert.Equal(Aging.HoldingCost(30_000m, TestData.Rate, 30), summary.Buckets[0].HoldingCost);
         Assert.Equal(summary.Buckets.Sum(bucket => bucket.HoldingCost), summary.HoldingCostToDate);
         Assert.Equal(summary.Buckets[3].HoldingCost, summary.AgingHoldingCostToDate);
+        Assert.Equal(summary.AgingGrossMargin - summary.AgingHoldingCostToDate, summary.AgingNetMargin);
+        Assert.Equal((int)Math.Floor(summary.AgingNetMargin / summary.AgingDailyHoldingCost), summary.AgingDaysUntilMarginGone);
         Assert.Equal(["no_plan", "proposed", "approved"], summary.AgingPlanCoverage.Select(stage => stage.Stage));
         Assert.Equal(summary.AgingUnits, summary.AgingPlanCoverage.Sum(stage => stage.Units));
         Assert.Equal(summary.AgingUnitsWithoutAction, summary.AgingPlanCoverage[0].Units);

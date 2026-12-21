@@ -2,7 +2,7 @@ import { Calendar, Flame, Gauge, TrendingUp, type LucideIcon } from 'lucide-reac
 import type { ReactNode } from 'react';
 import type { VehicleDetailDto } from '@/features/inventory/model/inventory.schemas';
 import { cn } from '@/shared/lib/cn';
-import { formatCurrency, formatDate } from '@/shared/lib/format';
+import { formatCurrency, formatDate, formatMarginRunway } from '@/shared/lib/format';
 import { HelpTip } from '@/shared/ui/help-tip';
 
 interface MetricTileProps {
@@ -44,22 +44,26 @@ export function VehicleMetricTiles({ detail }: { detail: VehicleDetailDto }) {
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <MetricTile
                 icon={TrendingUp}
-                label="Gross margin"
-                helpText="Current list price minus what the dealership paid for this vehicle."
-                value={formatCurrency(detail.grossMargin)}
+                label="Net margin left"
+                helpText="Gross margin (list price minus purchase cost) less the holding cost already paid. An estimate at list price: the real sale price may be lower, and manufacturer incentives are not counted."
+                value={formatCurrency(detail.vehicle.netMargin)}
                 valueClassName={cn(
                     'tabular text-base',
-                    detail.grossMargin <= 0 ? 'text-critical' : 'text-foreground',
+                    detail.vehicle.netMargin <= 0 ? 'text-critical' : 'text-foreground',
                 )}
-                caption={`List ${formatCurrency(detail.vehicle.listPrice)}`}
+                caption={`Gross ${formatCurrency(detail.grossMargin)} − ${formatCurrency(detail.vehicle.holdingCost)} paid`}
                 captionClassName="tabular"
             />
             <MetricTile
                 icon={Flame}
                 label="Holding cost"
-                helpText="Floorplan financing interest already paid while this car sits unsold."
-                value={formatCurrency(detail.vehicle.holdingCost)}
-                caption={`${formatCurrency(detail.dailyHoldingCost, { decimals: 2 })}/day`}
+                helpText="Floorplan financing interest this car costs every day it sits unsold, and how many days until that uses up the net margin."
+                value={`${formatCurrency(detail.dailyHoldingCost, { decimals: 2 })}/day`}
+                caption={
+                    detail.vehicle.status === 'in_stock'
+                        ? formatMarginRunway(detail.vehicle.daysUntilMarginGone)
+                        : `${formatCurrency(detail.vehicle.holdingCost)} paid in total`
+                }
                 captionClassName="tabular"
             />
             <MetricTile

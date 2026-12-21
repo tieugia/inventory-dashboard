@@ -35,6 +35,8 @@ public class InsightFormatterTests
         Aging.IsAging(ageDays, Dealer.AgingThresholdDays),
         holdingCost,
         Aging.DailyHoldingCost(30_000m, Dealer.FloorplanRate),
+        3_000m - holdingCost,
+        Aging.DaysUntilMarginGone(3_000m - holdingCost, Aging.DailyHoldingCost(30_000m, Dealer.FloorplanRate)),
         daysSupply,
         soldLast90Days,
         priority ?? new PriorityResult(0, []),

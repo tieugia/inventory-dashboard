@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { ArrowUpRight, CalendarClock, CarFront, Coins, Wallet } from 'lucide-react';
 import type { InventorySummaryDto } from '@/features/inventory/model/inventory.schemas';
-import { formatCompactCurrency, formatCurrency, formatNumber } from '@/shared/lib/format';
+import { formatCompactCurrency, formatCurrency, formatMarginRunway, formatNumber } from '@/shared/lib/format';
 import { HelpTip } from '@/shared/ui/help-tip';
 import { Skeleton } from '@/shared/ui/skeleton';
 
@@ -89,18 +89,29 @@ export function KpiStrip({ summary, isLoading }: { summary?: InventorySummaryDto
                         {formatCurrency(summary.dailyHoldingCost)}
                         <span className="text-sm font-medium text-muted-foreground">/day</span>
                     </dd>
-                    <dd className="mt-1 text-xs text-muted-foreground">Interest on every vehicle in stock</dd>
+                    <dd className="mt-1 text-xs text-muted-foreground">
+                        {summary.agingUnits > 0 ? (
+                            <>
+                                <strong className="tabular font-semibold text-critical">
+                                    {formatCurrency(summary.agingDailyHoldingCost)}/day
+                                </strong>{' '}
+                                of it on aging stock
+                            </>
+                        ) : (
+                            'Interest on every vehicle in stock'
+                        )}
+                    </dd>
                 </div>
             </div>
 
-            {/* Holding cost to date */}
+            {/* Aging margin runway: looks forward; the cost already paid is the footnote */}
             <div className="relative flex flex-col justify-between rounded-2xl border border-border bg-surface p-4 shadow-card sm:p-5">
                 <dt className="flex items-center justify-between gap-2 text-[13px] font-medium text-muted-foreground sm:text-sm">
                     <span className="flex items-center gap-1.5">
-                        Holding cost to date
+                        Aging margin left
                         <HelpTip
-                            label="About holding cost to date"
-                            text="Floorplan interest already paid on the vehicles in stock, counted from the day each one arrived."
+                            label="About aging margin left"
+                            text="Gross margin of the aging vehicles minus the holding cost already paid on them, and how many days the daily holding cost takes to use up the rest. An estimate at list price: the real sale price may be lower."
                         />
                     </span>
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-warning-soft text-warning">
@@ -109,9 +120,23 @@ export function KpiStrip({ summary, isLoading }: { summary?: InventorySummaryDto
                 </dt>
                 <div className="mt-2">
                     <dd className="text-2xl font-bold tracking-tight text-foreground tabular-nums sm:text-3xl">
-                        {formatCurrency(summary.holdingCostToDate)}
+                        {summary.agingUnits > 0 ? formatCurrency(summary.agingNetMargin) : '—'}
                     </dd>
-                    <dd className="mt-1 text-xs text-muted-foreground">Since each vehicle arrived</dd>
+                    <dd className="mt-1 text-xs text-muted-foreground">
+                        {summary.agingUnits > 0 ? (
+                            <>
+                                <strong className="font-semibold text-foreground">
+                                    {formatMarginRunway(summary.agingDaysUntilMarginGone)}
+                                </strong>{' '}
+                                at today&apos;s daily cost
+                            </>
+                        ) : (
+                            'No aging stock'
+                        )}
+                    </dd>
+                    <dd className="mt-0.5 text-[11px] text-muted-foreground">
+                        Holding cost to date, all stock: {formatCurrency(summary.holdingCostToDate)}
+                    </dd>
                 </div>
             </div>
         </dl>

@@ -42,6 +42,18 @@ describe('Overview page', () => {
         );
     });
 
+    it('leads with what aging stock costs from today on, and keeps the cost already paid as a footnote', async () => {
+        stubInventoryApi({ summary: buildSummary() });
+
+        renderApp('/');
+
+        expect(await screen.findByText('Aging margin left')).toBeInTheDocument();
+        expect(screen.getByText('$21,700')).toBeInTheDocument();
+        expect(screen.getByText('343 days of margin left')).toBeInTheDocument();
+        expect(screen.getByText('$63/day')).toBeInTheDocument();
+        expect(screen.getByText('Holding cost to date, all stock: $18,500')).toBeInTheDocument();
+    });
+
     it('leaves out the aging question when the dealership has no aging stock', async () => {
         stubInventoryApi({ summary: buildSummary({ agingUnits: 0 }) });
 

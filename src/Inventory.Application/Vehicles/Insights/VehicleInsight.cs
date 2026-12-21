@@ -6,6 +6,8 @@ public sealed record VehicleInsight(
     bool IsAging,
     decimal HoldingCost,
     decimal DailyHoldingCost,
+    decimal NetMargin,
+    int? DaysUntilMarginGone,
     decimal? ModelDaysSupply,
     int ModelSoldLast90Days,
     PriorityResult Priority,

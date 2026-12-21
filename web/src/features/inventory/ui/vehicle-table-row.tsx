@@ -48,6 +48,7 @@ function VinCopyButton({ vin }: { vin: string }) {
 
 export function VehicleTableRow({ vehicle, onSelect }: VehicleTableRowProps) {
     const grossMargin = vehicle.listPrice - vehicle.costPrice;
+    const isInStock = vehicle.status === 'in_stock';
 
     return (
         <tr
@@ -113,7 +114,16 @@ export function VehicleTableRow({ vehicle, onSelect }: VehicleTableRowProps) {
                 )}
             </td>
             <td className="tabular px-4 py-3.5 text-right align-middle">
-                <span className="font-semibold text-foreground">{formatCurrency(vehicle.holdingCost)}</span>
+                <div className="flex flex-col items-end gap-0.5">
+                    <span className="font-semibold text-foreground">
+                        {formatCurrency(vehicle.holdingCost)}
+                    </span>
+                    {isInStock && (
+                        <span className="text-[11px] text-muted-foreground">
+                            +{formatCurrency(vehicle.dailyHoldingCost, { decimals: 2 })}/day
+                        </span>
+                    )}
+                </div>
             </td>
             <td className="tabular px-4 py-3.5 text-right align-middle">
                 <div className="flex flex-col items-end gap-0.5">
@@ -127,6 +137,19 @@ export function VehicleTableRow({ vehicle, onSelect }: VehicleTableRowProps) {
                             {formatCurrency(grossMargin)}
                         </span>
                     </span>
+                    {isInStock && (
+                        <span className="text-[11px] text-muted-foreground">
+                            Net left{' '}
+                            <span
+                                className={cn(
+                                    'font-semibold',
+                                    vehicle.netMargin <= 0 ? 'text-critical' : 'text-foreground',
+                                )}
+                            >
+                                {formatCurrency(vehicle.netMargin)}
+                            </span>
+                        </span>
+                    )}
                 </div>
             </td>
             <td className="px-4 py-3.5 align-middle">

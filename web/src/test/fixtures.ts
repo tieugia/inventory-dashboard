@@ -34,6 +34,8 @@ export function buildSummary(overrides: Partial<InventorySummaryDto> = {}): Inve
         agingUnitsWithoutAction: 7,
         agingHoldingCostToDate: 9800,
         agingGrossMargin: 31500,
+        agingNetMargin: 21700,
+        agingDaysUntilMarginGone: 343,
         agingPlanCoverage: [
             { stage: 'no_plan', units: 7, dailyHoldingCost: 48 },
             { stage: 'proposed', units: 1, dailyHoldingCost: 9 },
@@ -74,6 +76,9 @@ export function buildVehicle(overrides: Partial<VehicleSummaryDto> = {}): Vehicl
         costPrice: 24000,
         listPrice: 27500,
         holdingCost: 630,
+        dailyHoldingCost: 5.26,
+        netMargin: 2870,
+        daysUntilMarginGone: 545,
         priorityScore: 72,
         recommendedAction: 'Cut the price 4% to $26,500.',
         openAction: null,

@@ -3,6 +3,7 @@ import {
     formatCompactCurrency,
     formatCurrency,
     formatDays,
+    formatMarginRunway,
     formatPercent,
     getInitials,
     humanizeEnum,
@@ -14,6 +15,13 @@ describe('format utilities', () => {
         expect(formatCurrency(1234.56, { decimals: 2 })).toBe('$1,234.56');
         expect(formatCurrency(null)).toBe('—');
         expect(formatCompactCurrency(1_250_000)).toBe('$1.3M');
+    });
+
+    it('says how long the net margin still covers the daily holding cost', () => {
+        expect(formatMarginRunway(125)).toBe('125 days of margin left');
+        expect(formatMarginRunway(1)).toBe('1 day of margin left');
+        expect(formatMarginRunway(0)).toBe('margin already gone');
+        expect(formatMarginRunway(null)).toBe('no margin deadline');
     });
 
     it('formats percentages, days, enums, and initials', () => {
