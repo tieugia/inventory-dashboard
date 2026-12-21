@@ -9,6 +9,7 @@ public sealed record VehicleFacts(
     decimal CostPrice,
     decimal ListPrice,
     decimal HoldingCost,
+    decimal DailyHoldingCost,
     decimal? ModelDaysSupply,
     ActionStatus? OpenActionStatus)
 {

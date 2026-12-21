@@ -5,7 +5,7 @@ namespace Inventory.Domain.Prioritization;
 public enum RecommendationReason
 {
     PastDoubleThreshold,
-    MarginExhausted,
+    RetailNoLongerPays,
     FasterElsewhere,
     PriceReduction,
 }
@@ -21,4 +21,5 @@ public sealed record Recommendation(
     RecommendationReason Reason,
     decimal? TargetPrice = null,
     decimal? ReductionPercentage = null,
-    int? TargetDealershipId = null);
+    int? TargetDealershipId = null,
+    decimal? RetailPriceAfterCut = null);

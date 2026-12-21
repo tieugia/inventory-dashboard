@@ -10,6 +10,9 @@ public static class ActionRecommender
     public const int StepDays = 15;
     public const decimal MaxReduction = 0.10m;
 
+    /// <summary>How far ahead the retail path is costed: the price cut is assumed to sell the vehicle within this many days.</summary>
+    public const int RetailHorizonDays = 30;
+
     public static Recommendation? Recommend(VehicleFacts facts, TransferCandidate? bestElsewhere)
     {
         if (!facts.IsAging) return null;
@@ -17,15 +20,29 @@ public static class ActionRecommender
         if (facts.AgeDays >= 2 * facts.ThresholdDays)
             return new(ActionType.Wholesale, RecommendationReason.PastDoubleThreshold);
 
-        if (facts.GrossMargin <= 0 || facts.HoldingCost >= facts.GrossMargin)
-            return new(ActionType.Wholesale, RecommendationReason.MarginExhausted);
+        // Looks forward only. Holding cost already paid is sunk and plays no part:
+        // the question is whether selling retail from today can still earn anything.
+        var reductionPercentage = SuggestedReduction(facts.AgeDays, facts.ThresholdDays);
+        var targetPrice = Math.Max(facts.CostPrice, RoundDownToStep(facts.ListPrice * (1 - reductionPercentage), 50m));
+        var holdingCostOverHorizon = facts.DailyHoldingCost * RetailHorizonDays;
+        var retailNoLongerPays = new Recommendation(
+            ActionType.Wholesale,
+            RecommendationReason.RetailNoLongerPays,
+            ReductionPercentage: reductionPercentage,
+            RetailPriceAfterCut: targetPrice);
+
+        // Even at today's list price the next month of holding cost takes the whole margin.
+        if (facts.GrossMargin <= holdingCostOverHorizon)
+            return retailNoLongerPays;
 
         var isSlowHere = facts.ModelDaysSupply is null || facts.ModelDaysSupply > SlowDaysSupply;
         if (isSlowHere && bestElsewhere is not null && HasRoomAndSellsMuchFaster(bestElsewhere, facts.ModelDaysSupply))
             return new(ActionType.Transfer, RecommendationReason.FasterElsewhere, TargetDealershipId: bestElsewhere.DealershipId);
 
-        var reductionPercentage = SuggestedReduction(facts.AgeDays, facts.ThresholdDays);
-        var targetPrice = Math.Max(facts.CostPrice, RoundDownToStep(facts.ListPrice * (1 - reductionPercentage), 50m));
+        // The price cut needed to sell, plus the holding cost until it does, leaves nothing.
+        if (targetPrice - facts.CostPrice <= holdingCostOverHorizon)
+            return retailNoLongerPays;
+
         return new(ActionType.PriceReduction, RecommendationReason.PriceReduction, TargetPrice: targetPrice, ReductionPercentage: reductionPercentage);
     }
 

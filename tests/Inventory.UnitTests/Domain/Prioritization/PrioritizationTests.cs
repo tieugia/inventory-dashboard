@@ -7,7 +7,7 @@ public class PriorityScorerTests
         int age = 120, int threshold = 90, decimal cost = 30_000m, decimal list = 33_000m,
         decimal? holding = null, decimal? supply = 60m, ActionStatus? open = null) =>
         new(age, threshold, cost, list,
-            holding ?? Aging.HoldingCost(cost, 0.10m, age), supply, open);
+            holding ?? Aging.HoldingCost(cost, 0.10m, age), Aging.DailyHoldingCost(cost, 0.10m), supply, open);
 
     [Fact]
     public void Score_is_the_sum_of_the_reasons_and_reasons_are_sorted_by_weight()
@@ -100,8 +100,11 @@ public class ActionRecommenderTests
 {
     private static VehicleFacts Facts(
         int age = 110, int threshold = 90, decimal cost = 30_000m, decimal list = 33_000m,
-        decimal holding = 800m, decimal? supply = 45m) =>
-        new(age, threshold, cost, list, holding, supply, null);
+        decimal holding = 800m, decimal? supply = 45m, decimal daily = 10m) =>
+        new(age, threshold, cost, list, holding, daily, supply, null);
+
+    // At 10 a day, the 30 days the retail path is costed over come to 300.
+    private const decimal HoldingOverHorizon = 10m * ActionRecommender.RetailHorizonDays;
 
     private static readonly TransferCandidate FastStore = new(2, 20m);
 
@@ -117,12 +120,50 @@ public class ActionRecommenderTests
         Assert.Equal(RecommendationReason.PastDoubleThreshold, r.Reason);
     }
 
-    [Fact]
-    public void Wholesale_when_interest_has_eaten_the_whole_margin()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(3_000)]  // as much as the whole gross margin
+    [InlineData(50_000)]
+    public void Holding_cost_already_paid_is_sunk_and_does_not_change_the_recommendation(int holdingCostToDate)
     {
-        var r = ActionRecommender.Recommend(Facts(holding: 3_000m), FastStore);
+        var r = ActionRecommender.Recommend(Facts(holding: holdingCostToDate), FastStore);
+        Assert.Equal(ActionType.PriceReduction, r!.Type);
+    }
+
+    [Theory]
+    // Age 100 means a 3% cut, rounded down to 50. Cost is 30,000.
+    [InlineData(31_300, ActionType.PriceReduction)] // 30,361 -> 30,350: 350 of margin left, more than 300
+    [InlineData(31_240, ActionType.Wholesale)]      // 30,302.80 -> 30,300: exactly 300, nothing left over
+    [InlineData(31_000, ActionType.Wholesale)]      // 30,070 -> 30,050: 50 of margin, less than 300
+    public void Wholesale_when_the_price_cut_and_the_next_30_days_of_holding_cost_leave_no_margin(
+        int listPrice, ActionType expected)
+    {
+        var r = ActionRecommender.Recommend(Facts(age: 100, list: listPrice), null);
+
+        Assert.Equal(expected, r!.Type);
+        if (expected == ActionType.Wholesale)
+        {
+            Assert.Equal(RecommendationReason.RetailNoLongerPays, r.Reason);
+            Assert.Equal(0.03m, r.ReductionPercentage);
+            Assert.True(r.RetailPriceAfterCut - 30_000m <= HoldingOverHorizon);
+            Assert.Null(r.TargetPrice); // a wholesale has no retail target price
+        }
+    }
+
+    [Fact]
+    public void A_transfer_is_still_preferred_when_only_the_price_cut_would_wipe_the_margin()
+    {
+        // 1,240 of margin at list price is more than 300, so the car is worth moving instead of cutting.
+        var r = ActionRecommender.Recommend(Facts(age: 100, list: 31_240m, supply: null), FastStore);
+        Assert.Equal(ActionType.Transfer, r!.Type);
+    }
+
+    [Fact]
+    public void Wholesale_beats_a_transfer_when_even_the_list_price_cannot_cover_the_next_30_days()
+    {
+        var r = ActionRecommender.Recommend(Facts(age: 100, list: 30_250m, supply: null), FastStore);
         Assert.Equal(ActionType.Wholesale, r!.Type);
-        Assert.Equal(RecommendationReason.MarginExhausted, r.Reason);
+        Assert.Equal(RecommendationReason.RetailNoLongerPays, r.Reason);
     }
 
     [Fact]
@@ -187,6 +228,7 @@ public class ActionRecommenderTests
         Assert.Equal(32_300m, r!.TargetPrice); // 33,333 x 0.97 = 32,333 -> 32,300
 
         var thin = ActionRecommender.Recommend(Facts(age: 170, cost: 30_000m, list: 31_000m, holding: 900m), null);
-        Assert.Equal(30_000m, thin!.TargetPrice); // 8% off (28,520) would be below cost
+        Assert.Equal(30_000m, thin!.RetailPriceAfterCut); // 8% off (28,520) would be below cost
+        Assert.Equal(ActionType.Wholesale, thin.Type);    // and selling at cost earns nothing
     }
 }

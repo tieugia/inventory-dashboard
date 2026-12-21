@@ -104,16 +104,26 @@ public class InsightFormatterTests
     }
 
     [Fact]
-    public void Formats_margin_exhausted_recommendation()
+    public void Formats_retail_no_longer_pays_recommendation_with_the_forward_looking_numbers()
     {
+        // Cost 30,000 at 10% a year is 8.22 a day: 246.60 over the next 30 days.
         var insight = Insight(
-            holdingCost: 3_000m,
-            recommendation: new Recommendation(ActionType.Wholesale, RecommendationReason.MarginExhausted));
+            recommendation: new Recommendation(
+                ActionType.Wholesale,
+                RecommendationReason.RetailNoLongerPays,
+                ReductionPercentage: 0.07m,
+                RetailPriceAfterCut: 30_200m));
 
-        var formatted = InsightFormatter.FormatRecommendation(Car(), Dealer, insight);
+        var formatted = InsightFormatter.FormatRecommendation(Car(list: 32_500m), Dealer, insight);
 
-        Assert.Equal("Holding cost 3,000 has already consumed the 3,000 margin. Wholesale to cap the loss.", formatted!.Rationale);
-        Assert.Equal("Wholesale now: $3,000 of interest has used up the margin.", formatted.Instruction);
+        Assert.Equal(ActionType.Wholesale, formatted!.Type);
+        Assert.Null(formatted.TargetPrice);
+        Assert.Equal(
+            "Selling retail would take a 7% price cut to 30,200, leaving 200 of margin, and the next 30 days of holding cost is 247. Retail no longer pays from here, so wholesale to stop the cost. Holding cost already paid is not part of this: it is spent either way.",
+            formatted.Rationale);
+        Assert.Equal(
+            "Wholesale now: the 7% price cut needed to sell and the next 30 days of holding cost ($247) would leave no margin.",
+            formatted.Instruction);
     }
 
     [Fact]

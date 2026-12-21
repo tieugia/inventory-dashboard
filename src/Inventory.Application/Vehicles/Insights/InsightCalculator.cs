@@ -13,17 +13,19 @@ public static class InsightCalculator
         var daysSupply = modelStatsIndex.DaysSupply(dealership.Id, vehicle.Make, vehicle.Model);
         var modelSoldLast90Days = modelStats?.SoldInWindow ?? 0;
 
+        var dailyHoldingCost = Aging.DailyHoldingCost(vehicle.CostPrice.Amount, dealership.FloorplanRate);
+
         var facts = new VehicleFacts(
             ageDays,
             dealership.AgingThresholdDays,
             vehicle.CostPrice.Amount,
             vehicle.ListPrice.Amount,
             holdingCost,
+            dailyHoldingCost,
             daysSupply,
             record.OpenAction?.Status);
 
         var isInStock = vehicle.Status == VehicleStatus.InStock;
-        var dailyHoldingCost = Aging.DailyHoldingCost(vehicle.CostPrice.Amount, dealership.FloorplanRate);
         var netMargin = Aging.NetMargin(facts.GrossMargin, holdingCost);
         var priority = isInStock ? PriorityScorer.Score(facts) : new PriorityResult(0, []);
         TransferOption? transferOption = null;
