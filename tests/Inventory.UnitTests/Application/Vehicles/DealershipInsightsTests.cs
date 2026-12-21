@@ -63,7 +63,7 @@ public class DealershipInsightsTests
     [Fact]
     public void A_vehicle_that_already_has_a_plan_does_not_take_a_slot_from_one_that_needs_it()
     {
-        var planned = new OpenActionRef(new ActionId(1), ActionType.Promotion, ActionStatus.Proposed, 1);
+        var planned = new OpenActionRef(new ActionId(1), ActionType.Promotion, ActionStatus.Proposed, 1, "lan");
         VehicleRecord[] stock = [Cx5(1, 170, planned), Cx5(2, 140), Cx5(3, 120)];
 
         var insights = DealershipInsights.Build(stock, Sender, Today, Index());

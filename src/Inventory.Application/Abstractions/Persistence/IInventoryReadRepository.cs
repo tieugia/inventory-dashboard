@@ -32,7 +32,7 @@ public enum StoredSortField
 
 public sealed record StoredSort(StoredSortField Field, bool Descending);
 
-public sealed record OpenActionRef(ActionId Id, ActionType Type, ActionStatus Status, int Version);
+public sealed record OpenActionRef(ActionId Id, ActionType Type, ActionStatus Status, int Version, string CreatedBy);
 
 public sealed record VehicleRecord(Vehicle Vehicle, OpenActionRef? OpenAction);
 

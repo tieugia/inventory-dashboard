@@ -34,7 +34,7 @@ internal static class VehicleMapper
             insight.Priority.Score,
             InsightFormatter.FormatInstruction(insight),
             record.OpenAction is { } openAction
-                ? new OpenActionResponse(openAction.Id.Value, openAction.Type, openAction.Status, openAction.Version)
+                ? new OpenActionResponse(openAction.Id.Value, openAction.Type, openAction.Status, openAction.Version, openAction.CreatedBy)
                 : null);
     }
 }

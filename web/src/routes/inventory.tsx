@@ -84,6 +84,7 @@ function InventoryPage() {
             <VehicleFilters
                 params={search}
                 stockByModel={summaryQuery.data?.stockByModel}
+                approachingAging={summaryQuery.data?.approachingAging}
                 onChange={updateSearch}
                 onReset={resetFilters}
             />

@@ -176,6 +176,29 @@ describe('VehicleFilters', () => {
         expect(onChange).toHaveBeenCalledWith({ ageBucket: '61-90', page: 1 });
     });
 
+    it('offers the vehicles that become aging soon as a quick filter', async () => {
+        const user = userEvent.setup();
+        const onChange = vi.fn();
+
+        renderWithProviders(
+            <VehicleFilters
+                params={{ status: 'in_stock', ageBucket: '61-90', sort: '-age', page: 1, pageSize: 25 }}
+                approachingAging={{ windowDays: 14, units: 2, minAgeDays: 77, maxAgeDays: 90, dailyCost: 60 }}
+                onChange={onChange}
+                onReset={vi.fn()}
+            />,
+        );
+
+        await user.click(screen.getByRole('button', { name: 'Aging soon (2)' }));
+        expect(onChange).toHaveBeenCalledWith({
+            ageBucket: undefined,
+            aging: undefined,
+            minAge: 77,
+            maxAge: 90,
+            page: 1,
+        });
+    });
+
     it('reveals the custom day range only when asked for', async () => {
         const user = userEvent.setup();
         renderWithProviders(

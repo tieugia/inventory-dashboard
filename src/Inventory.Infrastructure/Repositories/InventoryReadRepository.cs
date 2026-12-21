@@ -127,6 +127,6 @@ internal sealed class InventoryReadRepository(InventoryDbContext dbContext) : II
     private static VehicleRecord MapToRecord(VehicleWithOpenActionRow row) => new(
         row.Vehicle,
         row.OpenAction is { } openAction
-            ? new OpenActionRef(openAction.Id, openAction.Type, openAction.Status, openAction.Version)
+            ? new OpenActionRef(openAction.Id, openAction.Type, openAction.Status, openAction.Version, openAction.CreatedBy)
             : null);
 }

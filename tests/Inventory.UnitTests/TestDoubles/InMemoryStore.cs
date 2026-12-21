@@ -128,7 +128,7 @@ internal sealed class InMemoryStore
     private VehicleRecord BuildRecord(Vehicle vehicle) => new(
         vehicle,
         Actions.FirstOrDefault(action => action.VehicleId == vehicle.Id && action.IsOpen) is { } openAction
-            ? new OpenActionRef(openAction.Id, openAction.Type, openAction.Status, openAction.Version)
+            ? new OpenActionRef(openAction.Id, openAction.Type, openAction.Status, openAction.Version, openAction.CreatedBy)
             : null);
 
     private static void SetProperty<TTarget, TValue>(TTarget target, string propertyName, TValue value)

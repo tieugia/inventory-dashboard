@@ -9,12 +9,12 @@ const unworked = buildVehicle({ id: 1, model: 'Camry', openAction: null });
 const proposed = buildVehicle({
     id: 2,
     model: 'Corolla',
-    openAction: { id: 10, type: 'promotion', status: 'proposed', version: 1 },
+    openAction: { id: 10, type: 'promotion', status: 'proposed', version: 1, createdBy: 'minh.tran' },
 });
 const approved = buildVehicle({
     id: 3,
     model: 'RAV4',
-    openAction: { id: 11, type: 'transfer', status: 'approved', version: 2 },
+    openAction: { id: 11, type: 'transfer', status: 'approved', version: 2, createdBy: 'minh.tran' },
 });
 
 describe('Action Queue page', () => {
@@ -50,6 +50,28 @@ describe('Action Queue page', () => {
         expect(screen.getByText(/Already paid: \$9,800 of floorplan interest/)).toBeInTheDocument();
         expect(screen.getAllByText('$5.26/day')).toHaveLength(2);
         expect(screen.getAllByText(/545 days of margin left/)).toHaveLength(2);
+    });
+
+    it('does not let the person who proposed an action approve it from the list', async () => {
+        const ownProposal = buildVehicle({
+            id: 5,
+            model: 'Yaris',
+            openAction: {
+                id: 12,
+                type: 'promotion',
+                status: 'proposed',
+                version: 1,
+                createdBy: 'lan.nguyen',
+            },
+        });
+        stubInventoryApi({ vehicles: [proposed, ownProposal] });
+
+        renderApp('/actions?tab=proposed');
+
+        await screen.findByText('Toyota Yaris');
+        const [someoneElses, mine] = screen.getAllByRole('button', { name: 'Approve' });
+        expect(someoneElses).toBeEnabled();
+        expect(mine).toBeDisabled();
     });
 
     it('shows only the vehicles of the stage named in the URL', async () => {

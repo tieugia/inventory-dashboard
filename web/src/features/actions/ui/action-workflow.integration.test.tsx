@@ -26,6 +26,7 @@ function stubActionApi() {
                 type: action.type,
                 status: action.status,
                 version: action.version,
+                createdBy: action.createdBy,
             };
             const detail = buildVehicleDetail(buildVehicle({ id: VEHICLE_ID, openAction }));
             return HttpResponse.json(action ? { ...detail, recommendation: null } : detail);

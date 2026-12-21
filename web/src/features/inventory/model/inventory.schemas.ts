@@ -97,6 +97,7 @@ export const OpenActionSchema = z.object({
     type: ActionTypeSchema,
     status: ActionStatusSchema,
     version: z.number().int(),
+    createdBy: z.string(),
 });
 export type OpenActionDto = z.infer<typeof OpenActionSchema>;
 

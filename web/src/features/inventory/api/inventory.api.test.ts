@@ -9,7 +9,10 @@ it('includes the 101st vehicle in both the priority order and the approved tab',
         buildVehicle({
             id: index + 1,
             priorityScore: index,
-            openAction: index === 100 ? { id: 1, type: 'promotion', status: 'approved', version: 2 } : null,
+            openAction:
+                index === 100
+                    ? { id: 1, type: 'promotion', status: 'approved', version: 2, createdBy: 'lan.nguyen' }
+                    : null,
         }),
     );
     server.use(

@@ -3,6 +3,7 @@ import { RotateCcw, SlidersHorizontal } from 'lucide-react';
 import { AGE_BUCKETS, VEHICLE_SORT_OPTIONS } from '@/features/inventory/model/inventory.constants';
 import type {
     AgeBucket,
+    ApproachingAgingDto,
     ModelStockDto,
     NormalizedVehicleSearchParams,
     VehicleSort,
@@ -70,11 +71,19 @@ interface VehicleFiltersProps {
     params: NormalizedVehicleSearchParams;
     /** In-stock units per model at this dealership; the make and model choices come from it. */
     stockByModel?: ModelStockDto[];
+    /** The age range that becomes aging within the warning window; shown as a quick filter. */
+    approachingAging?: ApproachingAgingDto;
     onChange: (patch: Partial<NormalizedVehicleSearchParams>) => void;
     onReset: () => void;
 }
 
-export function VehicleFilters({ params, stockByModel = [], onChange, onReset }: VehicleFiltersProps) {
+export function VehicleFilters({
+    params,
+    stockByModel = [],
+    approachingAging,
+    onChange,
+    onReset,
+}: VehicleFiltersProps) {
     const [customRangeOpen, setCustomRangeOpen] = useState(false);
 
     const status = params.status ?? 'in_stock';
@@ -117,6 +126,11 @@ export function VehicleFilters({ params, stockByModel = [], onChange, onReset }:
     };
 
     const hasCustomRange = params.minAge !== undefined || params.maxAge !== undefined;
+    const agingSoonSelected =
+        !ageFiltersDisabled &&
+        approachingAging !== undefined &&
+        params.minAge === approachingAging.minAgeDays &&
+        params.maxAge === approachingAging.maxAgeDays;
     const showCustomRange = !ageFiltersDisabled && (customRangeOpen || hasCustomRange);
 
     return (
@@ -240,6 +254,35 @@ export function VehicleFilters({ params, stockByModel = [], onChange, onReset }:
                                 </button>
                             );
                         })}
+                        {approachingAging && (
+                            <button
+                                type="button"
+                                disabled={ageFiltersDisabled}
+                                aria-pressed={agingSoonSelected}
+                                title={`In stock ${approachingAging.minAgeDays} to ${approachingAging.maxAgeDays} days: these become aging within ${approachingAging.windowDays} days`}
+                                onClick={() =>
+                                    onChange(
+                                        agingSoonSelected
+                                            ? { minAge: undefined, maxAge: undefined, page: 1 }
+                                            : {
+                                                  ageBucket: undefined,
+                                                  aging: undefined,
+                                                  minAge: approachingAging.minAgeDays,
+                                                  maxAge: approachingAging.maxAgeDays,
+                                                  page: 1,
+                                              },
+                                    )
+                                }
+                                className={cn(
+                                    'rounded-full border px-2.5 py-1 text-[11px] font-medium transition-all disabled:pointer-events-none',
+                                    agingSoonSelected
+                                        ? 'border-warning/40 bg-warning-soft text-warning'
+                                        : 'border-border bg-surface-muted/60 text-muted-foreground hover:border-border-strong hover:text-foreground',
+                                )}
+                            >
+                                Aging soon ({approachingAging.units})
+                            </button>
+                        )}
                     </div>
 
                     <div className="flex items-center gap-2 border-l border-border pl-3">

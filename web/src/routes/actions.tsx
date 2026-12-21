@@ -9,6 +9,7 @@ import { useActionQueueQuery, useInventorySummaryQuery } from '@/features/invent
 import { ModelYearBadge } from '@/features/inventory/ui/model-year-badge';
 import { PriorityBadge } from '@/features/inventory/ui/priority-badge';
 import { cn } from '@/shared/lib/cn';
+import { useActor } from '@/shared/state/actor-context';
 import { formatCurrency, formatDays, formatMarginRunway } from '@/shared/lib/format';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
@@ -31,6 +32,8 @@ function ActionsQueuePage() {
     const { tab: activeTab = 'all' } = Route.useSearch();
     const navigate = Route.useNavigate();
     const [selectedVehicleId, setSelectedVehicleId] = useState<number | null>(null);
+    // Separation of duties: the API refuses an approval by the person who proposed the action.
+    const { actor } = useActor();
 
     const { activeDealership, isLoading: dealersLoading } = useActiveDealership();
     const queue = useActionQueueQuery(activeDealership?.id ?? null);
@@ -312,6 +315,10 @@ function ActionsQueuePage() {
                                                 vehicleId={vehicle.id}
                                                 version={openAction.version}
                                                 allowedNextStatuses={nextStatuses}
+                                                approvalBlocked={
+                                                    openAction.status === 'proposed' &&
+                                                    openAction.createdBy.toLowerCase() === actor.toLowerCase()
+                                                }
                                                 compact
                                             />
                                         </>
