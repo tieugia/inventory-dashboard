@@ -15,7 +15,7 @@ partial class InventoryDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261221092805_AddActionSuggestion";
+    public override string LastMigrationId => "20261221093129_AddProcessedEvents";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -219,6 +219,52 @@ partial class InventoryDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("ck_dealerships_aging_threshold_days", "aging_threshold_days BETWEEN 1 AND 3650");
 
                         t.HasCheckConstraint("ck_dealerships_floorplan_rate", "floorplan_rate >= 0");
+                    });
+            });
+
+        modelBuilder.Entity("Inventory.Domain.Intake.ProcessedEvent", b =>
+            {
+                b.Property<string>("IdempotencyKey")
+                    .HasMaxLength(100)
+                    .HasColumnType("TEXT")
+                    .HasColumnName("idempotency_key");
+
+                b.Property<long?>("ClosedActionId")
+                    .HasColumnType("INTEGER")
+                    .HasColumnName("closed_action_id");
+
+                b.Property<string>("Fingerprint")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("TEXT")
+                    .HasColumnName("fingerprint")
+                    .IsFixedLength();
+
+                b.Property<string>("ProcessedAt")
+                    .IsRequired()
+                    .HasMaxLength(24)
+                    .HasColumnType("TEXT")
+                    .HasColumnName("processed_at");
+
+                b.Property<string>("Type")
+                    .IsRequired()
+                    .HasMaxLength(24)
+                    .HasColumnType("TEXT")
+                    .HasColumnName("type");
+
+                b.Property<int>("VehicleId")
+                    .HasColumnType("INTEGER")
+                    .HasColumnName("vehicle_id");
+
+                b.HasKey("IdempotencyKey")
+                    .HasName("pk_processed_events");
+
+                b.HasIndex("VehicleId")
+                    .HasDatabaseName("ix_processed_events_vehicle_id");
+
+                b.ToTable("processed_events", t =>
+                    {
+                        t.HasCheckConstraint("ck_processed_events_type", "type IN ('vehicle_received', 'vehicle_sold')");
                     });
             });
 

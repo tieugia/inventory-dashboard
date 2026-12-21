@@ -41,6 +41,7 @@ public static class DependencyInjection
         services.AddScoped<IDealershipRepository, DealershipRepository>();
         services.AddScoped<IVehicleRepository, VehicleRepository>();
         services.AddScoped<IActionRepository, ActionRepository>();
+        services.AddScoped<IEventIntakeStore, EventIntakeStore>();
         services.AddScoped<IActionReadRepository, ActionReadRepository>();
         services.AddScoped<IInventoryReadRepository, InventoryReadRepository>();
 

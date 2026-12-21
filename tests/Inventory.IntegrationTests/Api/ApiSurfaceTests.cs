@@ -26,6 +26,7 @@ public class ApiSurfaceTests : IntegrationTestBase
         Assert.Contains("/api/v1/vehicles/{vehicleId}/actions", paths);
         Assert.Contains("/api/v1/actions/{actionId}", paths);
         Assert.Contains("/api/v1/actions/{actionId}/events", paths);
+        Assert.Contains("/api/v1/events", paths);
     }
 
     [Fact]

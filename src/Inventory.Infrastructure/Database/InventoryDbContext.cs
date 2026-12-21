@@ -18,6 +18,7 @@ public sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> opti
     public DbSet<Vehicle> Vehicles => Set<Vehicle>();
     public DbSet<VehicleAction> VehicleActions => Set<VehicleAction>();
     public DbSet<ActionEvent> ActionEvents => Set<ActionEvent>();
+    public DbSet<Inventory.Domain.Intake.ProcessedEvent> ProcessedEvents => Set<Inventory.Domain.Intake.ProcessedEvent>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {

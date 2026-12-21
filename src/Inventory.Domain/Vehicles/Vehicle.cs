@@ -68,6 +68,19 @@ public sealed class Vehicle : Entity
         return Result.Success();
     }
 
+    public Result MarkSold(DateOnly soldOn)
+    {
+        if (Status != VehicleStatus.InStock)
+            return VehicleErrors.NotInStock(Id);
+
+        if (soldOn < StockedOn)
+            return Error.Validation("soldOn", $"Must be on or after the stocked date {StockedOn:yyyy-MM-dd}.");
+
+        Status = VehicleStatus.Sold;
+        SoldOn = soldOn;
+        return Result.Success();
+    }
+
     public Result MarkWholesaled(DateOnly wholesaledOn)
     {
         if (Status != VehicleStatus.InStock)
