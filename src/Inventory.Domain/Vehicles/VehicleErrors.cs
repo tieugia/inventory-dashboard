@@ -8,7 +8,7 @@ public static class VehicleErrors
         Error.NotFound("vehicle_not_found", $"Vehicle {vehicleId.Value} was not found.");
 
     public static Error NotInStock(VehicleId vehicleId) =>
-        Error.BusinessRule("vehicle_not_in_stock", $"Vehicle {vehicleId.Value} is sold; actions apply to stock only.");
+        Error.BusinessRule("vehicle_not_in_stock", $"Vehicle {vehicleId.Value} has left stock; actions apply to stock only.");
 
     public static Error NotAging(VehicleId vehicleId, int ageDays, int thresholdDays) =>
         Error.BusinessRule(

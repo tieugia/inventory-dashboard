@@ -112,6 +112,10 @@ export function VehicleDetailSheet({ vehicleId, onClose }: VehicleDetailSheetPro
                                                 <Badge variant="healthy">
                                                     Sold {formatDate(detail.vehicle.soldOn)}
                                                 </Badge>
+                                            ) : detail.vehicle.status === 'wholesaled' ? (
+                                                <Badge variant="neutral">
+                                                    Wholesaled {formatDate(detail.vehicle.soldOn)}
+                                                </Badge>
                                             ) : detail.vehicle.isAging ? (
                                                 <Badge variant="critical">
                                                     Aging · {formatDays(detail.vehicle.ageDays)}

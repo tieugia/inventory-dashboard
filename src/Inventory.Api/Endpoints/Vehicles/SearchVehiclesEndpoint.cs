@@ -48,7 +48,7 @@ internal sealed class SearchVehiclesEndpoint : IEndpoint
             .WithSummary("Filterable, sortable, paged list of a dealership's vehicles.")
             .WithDescription(
                 "Filters: make, model (case-insensitive), minAge/maxAge (days, inclusive), ageBucket (0-30, 31-60, 61-90, 90+), " +
-                "aging (true = older than the dealership's threshold), status (in_stock, sold, all). " +
+                "aging (true = older than the dealership's threshold), status (in_stock, sold, wholesaled, all). " +
                 "sort: age, stockedOn, listPrice, costPrice, year, make, holdingCost, priority; prefix '-' for descending. Default -age.")
             .Produces<PagedResult<VehicleSummaryResponse>>()
             .ProducesValidationProblem()

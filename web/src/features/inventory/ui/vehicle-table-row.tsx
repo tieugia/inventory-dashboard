@@ -79,9 +79,13 @@ export function VehicleTableRow({ vehicle, onSelect }: VehicleTableRowProps) {
                 </div>
             </td>
             <td className="tabular px-4 py-3.5 text-right align-middle">
-                {vehicle.status === 'sold' ? (
+                {vehicle.status !== 'in_stock' ? (
                     <div className="flex flex-col items-end gap-0.5">
-                        <Badge variant="healthy">Sold</Badge>
+                        {vehicle.status === 'sold' ? (
+                            <Badge variant="healthy">Sold</Badge>
+                        ) : (
+                            <Badge variant="neutral">Wholesaled</Badge>
+                        )}
                         <span className="text-[11px] text-muted-foreground">
                             {formatDate(vehicle.soldOn)}
                         </span>
@@ -133,7 +137,7 @@ export function VehicleTableRow({ vehicle, onSelect }: VehicleTableRowProps) {
                             {ACTION_TYPE_META[vehicle.openAction.type].label}
                         </span>
                     </div>
-                ) : vehicle.status === 'sold' ? (
+                ) : vehicle.status !== 'in_stock' ? (
                     <span className="text-xs text-muted-foreground">Closed</span>
                 ) : vehicle.isAging ? (
                     <Badge variant="warning" className="border-dashed">

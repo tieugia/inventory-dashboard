@@ -38,6 +38,23 @@ describe('VehicleFilters', () => {
         });
     });
 
+    it('offers wholesaled vehicles as their own status, apart from retail sales', async () => {
+        const user = userEvent.setup();
+        const onChange = vi.fn();
+
+        renderWithProviders(
+            <VehicleFilters
+                params={{ status: 'in_stock', sort: '-age', page: 1, pageSize: 25 }}
+                onChange={onChange}
+                onReset={vi.fn()}
+            />,
+        );
+
+        await user.click(screen.getByRole('tab', { name: 'Wholesaled' }));
+
+        expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ status: 'wholesaled', page: 1 }));
+    });
+
     it('disables age bucket buttons and aging switch when status is sold', () => {
         renderWithProviders(
             <VehicleFilters

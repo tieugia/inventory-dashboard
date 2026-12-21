@@ -50,7 +50,7 @@ public sealed class Vehicle : Entity
 
     public int AgeDays(DateOnly today)
     {
-        var endDate = Status == VehicleStatus.Sold && SoldOn is { } soldOn ? soldOn : today;
+        var endDate = Status != VehicleStatus.InStock && SoldOn is { } soldOn ? soldOn : today;
         return Aging.AgeDays(StockedOn, endDate);
     }
 
@@ -65,6 +65,27 @@ public sealed class Vehicle : Entity
             return VehicleErrors.TargetPriceNotBelowList(ListPrice);
 
         ListPrice = newPrice;
+        return Result.Success();
+    }
+
+    public Result MarkWholesaled(DateOnly wholesaledOn)
+    {
+        if (Status != VehicleStatus.InStock)
+            return VehicleErrors.NotInStock(Id);
+
+        Status = VehicleStatus.Wholesaled;
+        SoldOn = wholesaledOn < StockedOn ? StockedOn : wholesaledOn;
+        return Result.Success();
+    }
+
+    public Result TransferTo(DealershipId targetDealershipId)
+    {
+        if (Status != VehicleStatus.InStock)
+            return VehicleErrors.NotInStock(Id);
+        if (targetDealershipId == DealershipId)
+            return DealershipErrors.TargetSameAsCurrent;
+
+        DealershipId = targetDealershipId;
         return Result.Success();
     }
 }

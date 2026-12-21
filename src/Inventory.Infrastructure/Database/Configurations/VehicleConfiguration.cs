@@ -11,7 +11,7 @@ internal sealed class VehicleConfiguration : IEntityTypeConfiguration<Vehicle>
         {
             table.HasCheckConstraint("ck_vehicles_status", $"status IN ({SqlCheckHelpers.InList(Enum.GetValues<VehicleStatus>(), EnumValueConverters.ToDatabaseValue)})");
             table.HasCheckConstraint("ck_vehicles_sold_on",
-                "(status = 'sold' AND sold_on IS NOT NULL AND sold_on >= stocked_on) OR (status = 'in_stock' AND sold_on IS NULL)");
+                "(status IN ('sold', 'wholesaled') AND sold_on IS NOT NULL AND sold_on >= stocked_on) OR (status = 'in_stock' AND sold_on IS NULL)");
             table.HasCheckConstraint("ck_vehicles_prices", "cost_price >= 0 AND list_price >= 0");
             table.HasCheckConstraint("ck_vehicles_year", "year BETWEEN 1900 AND 2100");
         });

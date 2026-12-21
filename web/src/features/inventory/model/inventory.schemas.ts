@@ -4,10 +4,10 @@ import { ActionStatusSchema, ActionTypeSchema } from '@/features/actions/model/a
 export const AgeBucketSchema = z.enum(['0-30', '31-60', '61-90', '90+']);
 export type AgeBucket = z.infer<typeof AgeBucketSchema>;
 
-export const VehicleStatusSchema = z.enum(['in_stock', 'sold']);
+export const VehicleStatusSchema = z.enum(['in_stock', 'sold', 'wholesaled']);
 export type VehicleStatus = z.infer<typeof VehicleStatusSchema>;
 
-export const VehicleStatusFilterSchema = z.enum(['in_stock', 'sold', 'all']);
+export const VehicleStatusFilterSchema = z.enum(['in_stock', 'sold', 'wholesaled', 'all']);
 export type VehicleStatusFilter = z.infer<typeof VehicleStatusFilterSchema>;
 
 export const VehicleSortSchema = z.enum([

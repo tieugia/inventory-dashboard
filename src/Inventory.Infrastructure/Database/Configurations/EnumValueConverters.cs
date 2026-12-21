@@ -21,7 +21,13 @@ internal static class EnumValueConverters
         value => ParseActionType(value));
 
     public static string ToDatabaseValue(VehicleStatus status) =>
-        status == Domain.Vehicles.VehicleStatus.Sold ? "sold" : "in_stock";
+        status switch
+        {
+            Domain.Vehicles.VehicleStatus.InStock => "in_stock",
+            Domain.Vehicles.VehicleStatus.Sold => "sold",
+            Domain.Vehicles.VehicleStatus.Wholesaled => "wholesaled",
+            _ => throw new ArgumentOutOfRangeException(nameof(status)),
+        };
 
     public static string ToDatabaseValue(ActionStatus status) => status switch
     {
@@ -46,6 +52,7 @@ internal static class EnumValueConverters
     {
         "sold" => Domain.Vehicles.VehicleStatus.Sold,
         "in_stock" => Domain.Vehicles.VehicleStatus.InStock,
+        "wholesaled" => Domain.Vehicles.VehicleStatus.Wholesaled,
         _ => throw new FormatException($"Unknown vehicle status '{value}'."),
     };
 

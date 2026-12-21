@@ -109,6 +109,7 @@ export function VehicleFilters({ params, onChange, onReset }: VehicleFiltersProp
                         <TabsList aria-label="Vehicle status">
                             <TabsTrigger value="in_stock">In stock</TabsTrigger>
                             <TabsTrigger value="sold">Sold</TabsTrigger>
+                            <TabsTrigger value="wholesaled">Wholesaled</TabsTrigger>
                             <TabsTrigger value="all">All</TabsTrigger>
                         </TabsList>
                     </Tabs>

@@ -24,6 +24,11 @@ public static class ActionErrors
                 ["allowedNextStatuses"] = allowedNextStatuses,
             });
 
+    public static Error TransferTargetMissing(ActionId actionId) =>
+        Error.BusinessRule(
+            "transfer_target_missing",
+            $"Transfer {actionId.Value} has no target dealership, so it cannot be completed. Cancel it and propose a transfer with a target.");
+
     public static Error PreconditionRequired =>
         Error.PreconditionRequired(
             "precondition_required",

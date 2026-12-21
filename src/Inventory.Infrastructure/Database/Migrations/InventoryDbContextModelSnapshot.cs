@@ -15,7 +15,7 @@ partial class InventoryDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261219110542_InitialCreate";
+    public override string LastMigrationId => "20261221062417_AddWholesaledVehicleStatus";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -289,9 +289,9 @@ partial class InventoryDbContextModelSnapshot : ModelSnapshot
                     {
                         t.HasCheckConstraint("ck_vehicles_prices", "cost_price >= 0 AND list_price >= 0");
 
-                        t.HasCheckConstraint("ck_vehicles_sold_on", "(status = 'sold' AND sold_on IS NOT NULL AND sold_on >= stocked_on) OR (status = 'in_stock' AND sold_on IS NULL)");
+                        t.HasCheckConstraint("ck_vehicles_sold_on", "(status IN ('sold', 'wholesaled') AND sold_on IS NOT NULL AND sold_on >= stocked_on) OR (status = 'in_stock' AND sold_on IS NULL)");
 
-                        t.HasCheckConstraint("ck_vehicles_status", "status IN ('in_stock', 'sold')");
+                        t.HasCheckConstraint("ck_vehicles_status", "status IN ('in_stock', 'sold', 'wholesaled')");
 
                         t.HasCheckConstraint("ck_vehicles_year", "year BETWEEN 1900 AND 2100");
                     });

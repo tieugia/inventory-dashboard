@@ -134,6 +134,86 @@ public class ActionWorkflowTests : IntegrationTestBase
         Assert.Equal(JsonValueKind.Null, vehicle.GetProperty("vehicle").GetProperty("openAction").ValueKind);
     }
 
+    private async Task CompleteAsync(int vehicleId, object body)
+    {
+        var (_, action) = await ProposeAsync(vehicleId, body);
+        Assert.Equal(HttpStatusCode.OK, (await PatchAsync(action!.Id, new { status = "approved" }, "\"1\"", user: "minh")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await PatchAsync(action.Id, new { status = "done" }, "\"2\"", user: "an")).StatusCode);
+    }
+
+    private async Task<int[]> StockIdsAsync(int dealershipId, string query = "")
+    {
+        var page = await (await App.Client().GetAsync($"/api/v1/dealerships/{dealershipId}/vehicles{query}")).ReadJsonAsync();
+        return page.GetProperty("items").EnumerateArray().Select(item => item.GetProperty("id").GetInt32()).ToArray();
+    }
+
+    private async Task<JsonElement> SummaryAsync(int dealershipId) =>
+        await (await App.Client().GetAsync($"/api/v1/dealerships/{dealershipId}/inventory-summary")).ReadJsonAsync();
+
+    [Fact]
+    public async Task Completing_a_wholesale_removes_the_vehicle_from_stock_and_from_the_aging_count()
+    {
+        var before = await SummaryAsync(Data.DealerId);
+
+        await CompleteAsync(Data.Age200, new { type = "wholesale", note = "Thursday auction" });
+
+        var after = await SummaryAsync(Data.DealerId);
+        Assert.Equal(before.GetProperty("unitsInStock").GetInt32() - 1, after.GetProperty("unitsInStock").GetInt32());
+        Assert.Equal(before.GetProperty("agingUnits").GetInt32() - 1, after.GetProperty("agingUnits").GetInt32());
+        Assert.DoesNotContain(Data.Age200, await StockIdsAsync(Data.DealerId));
+        Assert.Equal([Data.Age200], await StockIdsAsync(Data.DealerId, "?status=wholesaled"));
+
+        var vehicle = await (await App.Client().GetAsync($"/api/v1/vehicles/{Data.Age200}")).ReadJsonAsync();
+        Assert.Equal("wholesaled", vehicle.GetProperty("vehicle").GetProperty("status").GetString());
+        Assert.Equal(JsonValueKind.Null, vehicle.GetProperty("recommendation").ValueKind);
+
+        var (retry, _) = await ProposeAsync(Data.Age200, new { type = "promotion" });
+        await AssertProblemAsync(retry, HttpStatusCode.UnprocessableEntity, "vehicle_not_in_stock");
+    }
+
+    [Fact]
+    public async Task A_wholesaled_vehicle_is_not_counted_as_a_retail_sale_in_the_model_statistics()
+    {
+        await CompleteAsync(Data.Age200, new { type = "wholesale" });
+
+        await using var scope = App.Services.CreateAsyncScope();
+        var stats = await scope.ServiceProvider.GetRequiredService<IInventoryReadRepository>()
+            .GetModelStatsAsync(TestApp.Today.AddDays(-90), default);
+
+        var x3 = Assert.Single(stats, item => item.DealershipId == new DealershipId(Data.DealerId) && item.Model == "X3");
+        Assert.Equal(1, x3.InStock);      // only the 120-day X3 is left
+        Assert.Equal(0, x3.SoldInWindow); // the auction is not retail demand
+    }
+
+    [Fact]
+    public async Task Completing_a_transfer_moves_the_vehicle_to_the_target_dealership_with_its_age()
+    {
+        await CompleteAsync(Data.Age120, new { type = "transfer", targetDealershipId = Data.OtherDealerId });
+
+        Assert.DoesNotContain(Data.Age120, await StockIdsAsync(Data.DealerId));
+        Assert.Contains(Data.Age120, await StockIdsAsync(Data.OtherDealerId));
+
+        var vehicle = await (await App.Client().GetAsync($"/api/v1/vehicles/{Data.Age120}")).ReadJsonAsync();
+        Assert.Equal(Data.OtherDealerId, vehicle.GetProperty("vehicle").GetProperty("dealershipId").GetInt32());
+        Assert.Equal(120, vehicle.GetProperty("vehicle").GetProperty("ageDays").GetInt32());
+    }
+
+    [Fact]
+    public async Task A_transfer_without_a_target_cannot_be_completed_and_stays_approved()
+    {
+        var (_, action) = await ProposeAsync(Data.Age120, new { type = "transfer" });
+        await PatchAsync(action!.Id, new { status = "approved" }, "\"1\"", user: "minh");
+
+        await AssertProblemAsync(
+            await PatchAsync(action.Id, new { status = "done" }, "\"2\"", user: "an"),
+            HttpStatusCode.UnprocessableEntity,
+            "transfer_target_missing");
+
+        var current = await (await App.Client().GetAsync($"/api/v1/actions/{action.Id}")).ReadAsync<ActionResponse>();
+        Assert.Equal(ActionStatus.Approved, current.Status);
+        Assert.Contains(Data.Age120, await StockIdsAsync(Data.DealerId));
+    }
+
     [Fact]
     public async Task Status_change_without_If_Match_is_428()
     {
