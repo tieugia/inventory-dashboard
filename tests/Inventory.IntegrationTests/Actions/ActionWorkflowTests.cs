@@ -259,6 +259,22 @@ public class ActionWorkflowTests : IntegrationTestBase
     }
 
     [Fact]
+    public async Task Approving_your_own_proposal_is_422_and_leaves_it_proposed()
+    {
+        var (_, action) = await ProposeAsync(Data.Age91, new { type = "promotion" }, user: "lan");
+
+        await AssertProblemAsync(
+            await PatchAsync(action!.Id, new { status = "approved" }, "\"1\"", user: "lan"),
+            HttpStatusCode.UnprocessableEntity,
+            "self_approval_not_allowed");
+
+        var current = await (await App.Client().GetAsync($"/api/v1/actions/{action.Id}")).ReadAsync<ActionResponse>();
+        Assert.Equal(ActionStatus.Proposed, current.Status);
+        Assert.Equal(1, current.Version);
+        Assert.Equal(HttpStatusCode.OK, (await PatchAsync(action.Id, new { status = "approved" }, "\"1\"", user: "minh")).StatusCode);
+    }
+
+    [Fact]
     public async Task Skipping_approval_is_409()
     {
         var (_, action) = await ProposeAsync(Data.Age91, new { type = "promotion" });

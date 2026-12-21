@@ -24,6 +24,11 @@ public static class ActionErrors
                 ["allowedNextStatuses"] = allowedNextStatuses,
             });
 
+    public static Error SelfApprovalNotAllowed(string actor) =>
+        Error.BusinessRule(
+            "self_approval_not_allowed",
+            $"'{actor}' proposed this action, so someone else must approve it.");
+
     public static Error TransferTargetMissing(ActionId actionId) =>
         Error.BusinessRule(
             "transfer_target_missing",

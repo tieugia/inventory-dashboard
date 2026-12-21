@@ -4,6 +4,7 @@ import type { ActionDto, ActionStatus } from '@/features/actions/model/action.sc
 import { ActionStatusBadge } from '@/features/actions/ui/action-status-badge';
 import { ActionTransitionControls } from '@/features/actions/ui/action-transition-controls';
 import { cn } from '@/shared/lib/cn';
+import { useActor } from '@/shared/state/actor-context';
 
 interface OpenActionCardProps {
     action: ActionDto;
@@ -58,6 +59,10 @@ function ActionProgressStepper({ status }: { status: ActionStatus }) {
 }
 
 export function OpenActionCard({ action, vehicleId }: OpenActionCardProps) {
+    const { actor } = useActor();
+    // Separation of duties: the API refuses an approval by the person who proposed the action.
+    const approvalBlocked =
+        action.status === 'proposed' && action.createdBy.toLowerCase() === actor.toLowerCase();
     return (
         <div className="rounded-2xl border border-border-strong bg-surface p-4 shadow-card sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -90,15 +95,18 @@ export function OpenActionCard({ action, vehicleId }: OpenActionCardProps) {
 
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
                 <span className="text-xs text-muted-foreground">
-                    {action.status === 'proposed'
-                        ? 'Next step: approve to proceed or cancel.'
-                        : 'Next step: mark done once complete.'}
+                    {approvalBlocked
+                        ? 'You proposed this, so someone else must approve it. Switch user at the top right.'
+                        : action.status === 'proposed'
+                          ? 'Next step: approve to proceed or cancel.'
+                          : 'Next step: mark done once complete.'}
                 </span>
                 <ActionTransitionControls
                     actionId={action.id}
                     vehicleId={vehicleId}
                     version={action.version}
                     allowedNextStatuses={action.allowedNextStatuses}
+                    approvalBlocked={approvalBlocked}
                 />
             </div>
         </div>

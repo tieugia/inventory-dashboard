@@ -46,6 +46,32 @@ public class ActionWorkflowTests
         Assert.False(ActionWorkflow.IsOpen(ActionStatus.Cancelled));
     }
 
+    [Theory]
+    [InlineData("lan")]
+    [InlineData("LAN")] // the same person, whatever the casing of the name
+    public void The_person_who_proposed_an_action_cannot_approve_it(string approver)
+    {
+        var action = VehicleAction.Create(new VehicleId(1), ActionType.Wholesale, null, null, null, "lan", Now);
+
+        var result = action.Transition(ActionStatus.Approved, approver, null, Now);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal("self_approval_not_allowed", result.Error.Code);
+        Assert.Equal(ActionStatus.Proposed, action.Status);
+        Assert.Single(action.Events); // nothing was added to the audit trail
+    }
+
+    [Fact]
+    public void The_proposer_can_still_cancel_their_own_action_and_complete_it_once_someone_else_approved()
+    {
+        var cancelled = VehicleAction.Create(new VehicleId(1), ActionType.Wholesale, null, null, null, "lan", Now);
+        Assert.True(cancelled.Transition(ActionStatus.Cancelled, "lan", null, Now).IsSuccess);
+
+        var completed = VehicleAction.Create(new VehicleId(1), ActionType.Wholesale, null, null, null, "lan", Now);
+        Assert.True(completed.Transition(ActionStatus.Approved, "minh", null, Now).IsSuccess);
+        Assert.True(completed.Transition(ActionStatus.Done, "lan", null, Now).IsSuccess);
+    }
+
     [Fact]
     public void Propose_records_initial_event()
     {

@@ -17,7 +17,14 @@ test('an aging vehicle goes from needs action to proposed, approved and done', a
     await expect(sheet.getByText('Open action', { exact: true })).toBeVisible();
     await expect(version).toHaveText('v1');
 
-    // Step 2: approve it. The vehicle must now sit in the Approved stage of the queue.
+    // Step 2: the proposer cannot approve their own action, so a second manager does it.
+    await expect(sheet.getByRole('button', { name: 'Approve', exact: true }).first()).toBeDisabled();
+    await page.getByRole('button', { name: 'Close drawer' }).click();
+    await page.getByRole('button', { name: /lan\.nguyen/ }).click();
+    await page.getByRole('button', { name: /minh\.tran/ }).click();
+
+    await page.getByRole('tab', { name: /Proposed/ }).click();
+    await page.locator('div.cursor-pointer', { hasText: vin }).click();
     await sheet.getByRole('button', { name: 'Approve', exact: true }).first().click();
     await page.getByRole('button', { name: 'Confirm approval' }).click();
     await expect(version).toHaveText('v2');

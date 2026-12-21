@@ -19,6 +19,8 @@ interface ActionTransitionControlsProps {
     allowedNextStatuses: readonly ActionStatus[];
     compact?: boolean;
     withNotePopover?: boolean;
+    /** The current user proposed this action, so the API will refuse their approval. */
+    approvalBlocked?: boolean;
     className?: string;
 }
 
@@ -40,6 +42,7 @@ export function ActionTransitionControls({
     allowedNextStatuses,
     compact = false,
     withNotePopover = true,
+    approvalBlocked = false,
     className,
 }: ActionTransitionControlsProps) {
     const mutation = useUpdateActionStatusMutation();
@@ -78,6 +81,7 @@ export function ActionTransitionControls({
                 const meta = TRANSITION_META[nextStatus];
                 const Icon = getTransitionIcon(nextStatus);
                 const isLoading = mutation.isPending && pendingStatus === nextStatus;
+                const isBlocked = approvalBlocked && nextStatus === 'approved';
 
                 if (!withNotePopover) {
                     return (
@@ -86,7 +90,7 @@ export function ActionTransitionControls({
                             variant={meta.buttonVariant}
                             size={compact ? 'xs' : 'sm'}
                             loading={isLoading}
-                            disabled={mutation.isPending && !isLoading}
+                            disabled={isBlocked || (mutation.isPending && !isLoading)}
                             onClick={(event) => {
                                 event.stopPropagation();
                                 submitTransition(nextStatus);
@@ -112,7 +116,7 @@ export function ActionTransitionControls({
                                 variant={meta.buttonVariant}
                                 size={compact ? 'xs' : 'sm'}
                                 loading={isLoading}
-                                disabled={mutation.isPending && !isLoading}
+                                disabled={isBlocked || (mutation.isPending && !isLoading)}
                                 onClick={(event) => event.stopPropagation()}
                             >
                                 {!isLoading && <Icon className="size-3.5" aria-hidden="true" />}

@@ -96,6 +96,19 @@ describe('VehicleDetailSheet action workflow', () => {
         expect(screen.getByText('Why we suggest this')).toBeInTheDocument();
     });
 
+    it('does not let the person who proposed an action approve it', async () => {
+        const state = stubActionApi();
+        // The default user of the app proposes, so the action is theirs.
+        state.action = buildAction({ vehicleId: VEHICLE_ID, createdBy: 'lan.nguyen' });
+        renderWithProviders(<VehicleDetailSheet vehicleId={VEHICLE_ID} onClose={() => undefined} />);
+
+        expect(
+            await screen.findByText(/You proposed this, so someone else must approve it/),
+        ).toBeInTheDocument();
+        expect(screen.getAllByRole('button', { name: /^approve$/i })[0]).toBeDisabled();
+        expect(screen.getAllByRole('button', { name: /^cancel$/i })[0]).toBeEnabled();
+    });
+
     it('refreshes to the latest version after a 412 stale ETag conflict', async () => {
         const state = stubActionApi();
         renderWithProviders(<VehicleDetailSheet vehicleId={VEHICLE_ID} onClose={() => undefined} />);

@@ -99,6 +99,10 @@ public sealed class VehicleAction : Entity
         if (!ActionWorkflow.CanTransition(Status, targetStatus))
             return ActionErrors.InvalidTransition(Status, targetStatus, AllowedNextStatuses);
 
+        // Separation of duties: the person who proposed an action cannot be the one who approves it.
+        if (targetStatus == ActionStatus.Approved && string.Equals(actor, CreatedBy, StringComparison.OrdinalIgnoreCase))
+            return ActionErrors.SelfApprovalNotAllowed(actor);
+
         var fromStatus = Status;
         var auditEvent = ActionEvent.Create(Id, fromStatus, targetStatus, actor, note, occurredAt);
         _events.Add(auditEvent);
