@@ -84,6 +84,42 @@ What the choice gives:
 
 The idea borrowed from vertical slices is the folder layout: inside each project the folders follow the business (`Actions/CreateAction`, `Vehicles/SearchVehicles`, …), not the framework.
 
+## Technologies and why
+
+**Backend**
+
+| Technology | Used for | Why |
+| --- | --- | --- |
+| **.NET 11, ASP.NET Core minimal APIs** | The REST API | One small endpoint file per route, next to its use case. Fast, typed, and long-term supported. |
+| **EF Core 11 + migrations** | Data access | Mapping of strongly typed IDs and `Money`, optimistic concurrency for the action version, and migrations that CI checks against the model. |
+| **SQLite** | The database | Runs with one command and no server, which suits a demo. The limit (one API instance) is under *Known limits*; handlers only see repository interfaces, so a move to PostgreSQL touches one project. |
+| **FluentValidation** | Request validation | Rules sit next to each command and run before the handler, so handlers only see valid input. |
+| **Scrutor** | Wrapping every handler | Adds validation, logging and metrics around all handlers in one place, without a mediator library. |
+| **Serilog** | Structured logs | Request logs with the trace id, one line per request, easy to search. |
+| **OpenTelemetry + Prometheus exporter** | Traces and metrics | Vendor-neutral: `/metrics` works today, and any collector can receive OTLP by setting one variable. |
+| **OpenAPI + Swagger UI** | API contract | The contract is generated from the code, so it cannot drift from it. |
+
+**Frontend**
+
+| Technology | Used for | Why |
+| --- | --- | --- |
+| **React 19 + TypeScript + Vite** | The dashboard | Typed components and a fast build. |
+| **TanStack Query** | Server data | Caches per dealership and refreshes after every change, so lists and counts never show stale stock. |
+| **TanStack Router** | Pages and URL state | Typed routes; filters, tabs and page numbers live in the URL, so a view can be shared and reloaded. |
+| **Zod** | Checking API responses | A response that does not match the expected shape fails loudly instead of rendering wrong numbers. |
+| **React Hook Form** | The action form | Validation with the same Zod schemas. |
+| **Tailwind CSS + Radix UI** | Styling and accessible controls | Dialogs, menus and tabs that work with a keyboard and a screen reader, without a heavy component library. |
+
+**Testing and delivery**
+
+| Technology | Used for | Why |
+| --- | --- | --- |
+| **xUnit + ASP.NET Core test host** | Unit and integration tests | Integration tests call the real HTTP API against a real SQLite database, including two users acting at once. |
+| **NetArchTest** | Architecture tests | The build fails if a layer depends the wrong way. |
+| **Vitest + Testing Library + MSW** | UI tests | Components tested as a user uses them, with small stubbed HTTP responses instead of a fake backend. |
+| **Playwright** | End-to-end tests | A real browser against the real API for the main workflow. |
+| **Docker, GitHub Actions, Render** | Build, CI/CD and the live demo | One `docker compose up` locally; CI builds, tests and publishes both images; Render runs the demo from the same Dockerfile. |
+
 ## How a request flows
 
 ### 1. Finding aging vehicles
@@ -159,17 +195,9 @@ The agent was most useful for listing options and their costs quickly. It was le
 
 ## Rules the first version got wrong
 
-The first version passed all its tests and still had business rules that were wrong for a dealership. The agent wrote the rules and the tests for them, so the tests agreed with the rules. The errors showed up only when the result was read as a manager would read it. The rules described in this document are the corrected ones.
+The first version passed all its tests and still had five business rules that were wrong for a dealership: the cost of holding a car, what a completed wholesale or transfer does to the vehicle, how many cars can be sent to one dealership, when wholesale pays, and which cars get a priority score. The agent wrote the rules and the tests for them, so the tests agreed with the rules. The errors showed up only when the result was read as a manager would read it.
 
-| What the first version did | Why it was wrong | What the system does now |
-| --- | --- | --- |
-| Counted only floorplan interest as the cost of holding a car. | Interest is the small part: about $7 a day on a Mazda CX-5, against about $20 a day of price erosion. "Days of margin left" came out at 371, so aging stock looked harmless. | Daily cost is interest plus price erosion. The same car shows 94 days. |
-| Marking a wholesale or transfer **done** changed nothing on the vehicle. | The car stayed in stock and came back the next day as "needs action" with the same suggestion. | A done wholesale takes the vehicle out of stock; a done transfer moves it to the target dealership. |
-| Suggested a transfer of all three aging Mazda CX-5s to the same dealership. | That dealership had about 51 days of supply. Three more units would take it to 90, so it would become slow too. | Suggestions for one dealership are worked out together, oldest vehicle first, and each suggested transfer leaves less room for the next. |
-| Suggested wholesale when holding cost **to date** reached the gross margin. | It only looks back, and with a 7 to 14% markup it could never be reached before the 180-day rule. | The rule looks forward: wholesale when the margin still left is gone within 30 days at the daily cost. |
-| Gave priority points to vehicles that were not aging. | A 46-day car scored 34 and a 115-day aging car 35. | Only aging vehicles get a score. All other stock scores 0. |
-
-Each fix has a test that fails if the error comes back. The test names are in the [README](../README.md#ai-collaboration-narrative).
+The rules described in this document are the corrected ones. What each error was, why it was wrong, and the test that now stops it are listed once, in the [AI collaboration narrative](../README.md#ai-collaboration-narrative) of the README.
 
 ## Assumptions
 
