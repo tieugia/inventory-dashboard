@@ -181,7 +181,7 @@ stateDiagram-v2
 
 ## How GenAI helped in the design phase
 
-I used an AI coding agent as a design partner before any code was written, and I made the decisions.
+I used an AI coding agent as a design partner before any code was written. The agent produced options and their trade-offs — hypotheses, not verdicts: a choice was accepted only when I could say which requirement it served and what a test would catch if it went wrong. The decisions were mine.
 
 | Design question | What the agent did | What I decided |
 | --- | --- | --- |
@@ -191,7 +191,9 @@ I used an AI coding agent as a design partner before any code was written, and I
 | Two managers acting at once | Listed options: locks, last write wins, version checks | A version check with `ETag` / `If-Match`, plus a unique index so a vehicle can never have two open actions. |
 | Database | Compared SQLite with a server database | SQLite for a demo that runs with one command; the limit is written down below. |
 
-The agent was most useful for listing options and their costs quickly. It was least reliable at stopping: it kept adding layers and abstractions, so each proposal was accepted only after I could say which requirement it served.
+The agent was most useful for listing options and their costs quickly. It was least reliable at stopping: it kept adding layers and abstractions, so each proposal was accepted only after I could say which requirement it served. A design the agent had "reviewed" was not treated as evidence: the evidence for a choice is a test or an architecture rule that fails if the choice is broken.
+
+For each slice, the answer came before the design: a worked example with numbers, invariants that must never happen, and a separate `ac-critic` agent that listed the forgotten edge cases (a dealership in another time zone, the same event sent twice, two managers editing at once, several cars added together) as questions for a person to answer — not a verdict. A thin end-to-end path (walking skeleton) existed from the start, so each slice joined a real system. The full method, the automated checks and the limits of each are in [How I work with an AI agent](../README.md#how-i-work-with-an-ai-agent).
 
 ## Rules the first version got wrong
 

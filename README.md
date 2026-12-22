@@ -125,7 +125,7 @@ Published images are `ghcr.io/<owner>/<repo>-api` and `ghcr.io/<owner>/<repo>-we
 
 ## AI collaboration narrative
 
-I built this project with an AI coding agent. The agent wrote most of the code. I set the direction, questioned the design, removed what was not needed, and checked the result.
+I built this project with an AI coding agent. The agent wrote most of the code. Writing code was not the hard part: the hard part was saying what the business needs and proving the result is right. I set the direction, questioned the design, removed what was not needed, and checked the result.
 
 **How I directed it**
 
@@ -162,14 +162,162 @@ Two of the fixes were also wrong in their first form, and were corrected before 
 
 **How I verified its work**
 
+A check counts only when it runs automatically and its expected answer was confirmed by someone who knows the dealership. Everything else — including an AI saying "I reviewed it, it is fine" — is a hypothesis.
+
 - The build treats warnings as errors.
 - 235 backend tests: unit tests for the domain rules, integration tests against a real SQLite database (including two users acting at once), and architecture tests that fail if a layer depends on the wrong project.
 - 40 UI tests with stubbed HTTP responses, and 4 end-to-end tests that run a real browser against the real API.
 - A CI pipeline runs all of this on every push, then builds the container images.
 - I read every change before accepting it and ran the application by hand for the main workflow.
 
+An AI can produce a hypothesis ("this formula is missing the falling price") or a check that runs; it cannot give the verdict. A review by another AI, even a different model, is also a source of hypotheses: it can miss what the first one missed. The verdict rests on a test whose expected answer came from someone who knows the domain.
+
+**What is still an estimate**
+
+The price-erosion rate behind every money figure — 1% of the list price every 15 days — is an assumption taken from the price ladder; no one from a dealership has confirmed it. So $27.39 a day, 94 days for the Mazda and 64 days for the aging stock are estimates, not confirmed answers. The rules that do not depend on it — a completed wholesale leaves stock, no lot goes over capacity, duplicate events do not add cars — hold whatever the rate is.
+
+The next step is a sensitivity check. At 0.5% and 2% per 15 days the Mazda is still far from the 30-day wholesale rule ($17.20 a day and about 151 days; $47.79 a day and about 54 days); running all 62 cars will show which suggestions flip. Confirming the rate with a dealership manager is what would turn the estimate into a confirmed answer.
+
 **What I learned**
 
 The agent is fast, but it tends to build more than the task needs. Most of my effort went into keeping the solution small and into proving that it works, not into writing code.
 
-Passing tests were not enough. The agent wrote the rules and the tests for them, so the tests agreed with the rules even where the rules were wrong for a dealership. Those errors only showed up when the result was read as a manager would read it: three cars sent to one lot, a wholesale that never left stock. The business rules need a review by someone who knows the domain, not only a green build.
+Passing tests were not enough. The agent wrote the rules and the tests for them, so the tests agreed with the rules even where the rules were wrong for a dealership. Those errors only showed up when the result was read as a manager would read it: three cars sent to one lot, a wholesale that never left stock. The business rules need a review by someone who knows the domain, not only a green build — and so do the numbers the tests compare against.
+
+## How I work with an AI agent
+
+The working rule: the agent produces hypotheses or runnable checks, never a verdict. A check counts only when it runs automatically and compares against an answer that someone who knows the domain has confirmed.
+
+### 1. Write the answer before the code
+
+For each slice of the product, the answer is prepared first:
+
+- a worked example with real numbers: "Mazda CX-5, cost $26,890, list $30,590, 157 days in stock → $27.39 a day, 94 days of margin left, suggest price reduction";
+- invariants: things that must never happen ("a wholesaled vehicle is not in stock anymore");
+- acceptance criteria in Given/When/Then form.
+
+A separate agent, `ac-critic`, lists the edge cases nobody remembers to ask: a dealership in another time zone, the same event sent twice, two managers editing at once, and several cars added together (that last question is what caught the "three cars to one lot" error). Its output is a list of questions for a person to answer, not a verdict — so there is nothing for it to rubber-stamp.
+
+I take the worked example (the Mazda sheet) to someone who works in the domain and ask open questions: "What is missing? Which number looks wrong? What would you do with this car?" — not "Is 1% correct?". Asking about a concrete example is how the expert finds the missing item, the most dangerous class of error: the first version left out price erosion.
+
+When there is no expert (for example, an assignment done alone):
+
+- record the assumption as an assumption;
+- keep the number in configuration so it is easy to change;
+- run the sensitivity analysis (see below);
+- label it "estimate" on the screen.
+
+### 2. Build and self-check
+
+- A thin end-to-end path (walking skeleton: UI → API → database) runs from the start, so every slice is added to a real system; per-piece green does not hide a system that does not fit together.
+- One slice per short session. Long sessions make the agent forget and mix up context; at the end of a session the state is written to a handover file for the next one.
+- A `Stop` hook: whenever the agent tries to finish, the whole test suite, invariants and anti-cheating checks run. If anything is red, the turn cannot end.
+
+### 3. Read the evidence (human gate)
+
+The human does not read everything; review is by risk.
+
+A person must read:
+
+- the code of the money core (such as `Aging.cs`); the architecture keeps it small and readable;
+- every change in the money-core tests and worked examples, because that is where an agent most easily "edits the answer to match";
+- a walk through the screens against a checklist written beforehand from a confirmed worked example: "Overview must show 62 cars, $2,000 a day, 64 days."
+
+Numbers in the checklist come from the confirmed worked example, never from the system itself — otherwise the check only confirms the system agrees with itself. The rest (simple UI, helper code) is left to machines.
+
+### 4. Ship and monitor
+
+Besides technical health (errors, latency, uptime), watch business plausibility:
+
+- the wholesale rule not firing for a whole month is suspicious;
+- aging counts jumping at midnight suggests a time-zone bug.
+
+The initial alert thresholds are guesses: a small dealership may legitimately never trigger a rule. Tune them with real data.
+
+### 5. When a bug escapes
+
+Do not only fix that instance: ask "what class of bug is this, and how do we block the class?". The "wholesale stays in stock" bug needed more than a test for wholesale: the general invariant "every action marked Done changes the vehicle accordingly" now covers price cuts, transfers and wholesale. This reduces recurrence but does not guarantee 100%: the same class can return in a new form.
+
+### The automated checks
+
+Each layer catches a different class of error; no single layer is enough.
+
+| Layer | What it is | What it catches / limit |
+| --- | --- | --- |
+| Worked examples | Cases with a concrete answer, such as the Mazda | Wrong numbers. Valid only when the answer is right. |
+| System invariants | "No lot exceeds capacity", "a sold vehicle is not in stock" | Combined-effect errors (the old errors 2 and 3): each piece is right alone, the sum is wrong. Run over time (transfers accumulate across days) and on randomly generated scenarios, not only demo data. |
+| Anti-weakening checks | CI flags skipped tests, fewer assertions, blanket `try/catch` | Easy cheats. Does not catch the most common one: changing the expected answer to match output (code returns 371, `Assert.Equal(371, ...)`); assertion count is unchanged and nothing is skipped — which is why the held-out set exists. |
+| Mutation testing (Stryker.NET) | Deliberately breaks code (`>` to `>=`, `+` to `-`) and checks that a test fails | Measures whether tests are sensitive, not whether they are right: a test asserting the wrong 371 still catches every mutant, so the 371-day bug slips through. |
+| Property tests | A property over thousands of random inputs, e.g. "daily cost is always greater than daily interest" | The buggy interest-only version violates it. The property itself can be wrong: "days of margin left never rises as a car ages" fails under a price cut, because lower price means less erosion. |
+| Fitness tests | Architecture tests, e.g. "the business-rules project must not depend on the database" | An agent taking shortcuts that break the structure. |
+| Contract tests | How data arrives from other systems | Duplicate events (duplicate cars) or wrong order (sale before receipt). |
+
+### Held-out examples
+
+The idea is a sealed exam: public worked examples are for learning, the real exam is a different set the student has never seen. The agent sees the public examples and can "memorise" them; the held-out set is examples it cannot see, so it cannot make the code fit them.
+
+"Hidden" means the agent cannot read them, not that it is told not to.
+
+1. **Outside the agent's reach.** An agent that can run commands can read anything its account can read. It usually has `gh` with access to CI results, so the held-out set must run in a separate repo or pipeline that the agent's token cannot access.
+2. **Results do not leak the answer.** The agent sees only "pass / fail", never `Expected 94, actual 371`; the reviewer sees full details where the agent cannot.
+3. **Bounded runs.** Run only when preparing to merge; unlimited attempts let an agent probe the answers.
+4. **Humans do not leak either:** do not paste held-out examples into prompts, issues or PR descriptions.
+
+Need two kinds:
+
+- same situation, different numbers (e.g. a Toyota with other values): catches memorising the Mazda;
+- different situations (5 cars of one model at 3 lots; a car price-cut twice): catches combined errors.
+
+They have a shelf life: each run leaks at most a little, and over time changes that make the held-out set pass are kept in the code, so the code gradually fits the set even if the agent remembers nothing. Rotate the examples periodically, like a new exam each year.
+
+### Sensitivity analysis
+
+Question: if the 1%/15-day rate is wrong, how much do the outcomes change?
+
+Method: pick a plausible range (0.5%–2% per 15 days); run the system at both ends together with combinations of the other parameters (e.g. high erosion with high interest — parameters interact, so changing one at a time can miss it); see which vehicles' recommendation flips.
+
+For the Mazda:
+
+| Erosion | Cost per day | Days of margin left |
+| --- | --- | --- |
+| 0.5% / 15 days | $7 + $10.20 = $17.20 | about 151 days |
+| 1% / 15 days (current) | $7 + $20.39 = $27.39 | 94 days |
+| 2% / 15 days | $7 + $40.79 = $47.79 | about 54 days |
+
+At all three levels the Mazda is still far from the 30-day wholesale rule. This is a hand calculation for one car; running all 62 cars is what shows which vehicles flip.
+
+Reading the result:
+
+- no vehicle flips: the exact rate matters little;
+- a few flip: their recommendations are near the decision line — mark them "uncertain" and let the manager decide; do not add a per-model rate just for those cars, since next week other cars will drift near the line;
+- flips cluster in one model: that model may need its own rate; ask the expert about that model.
+
+What it cannot do: it does not find a missing term. If the formula forgets price erosion entirely (old error 1), varying the interest rate will not reveal it. It answers "does the rate matter", not "is the formula complete" — the second needs a domain expert.
+
+### Risks specific to working with AI
+
+| Risk | What happens | Guard |
+| --- | --- | --- |
+| Invented packages (slopsquatting) | The agent suggests a library that does not exist; attackers register names AI tends to invent | Lockfile; verify the package exists and is reputable; a person approves every new dependency |
+| Context rot | In a long session the agent forgets the original request and mixes things up | Short sessions, one slice each, handover file |
+| Several agents at once | Two agents touch the same file, or their code does not join | One worktree per agent, merge one at a time, rerun all tests after each merge |
+| Agent runs commands | It may delete data or call a real system | Sandbox, allow-list of commands, never production credentials |
+| The configuration is code too | Instructions, agents and hooks must be maintained and age over time | Keep it thin: one short guide and 2–3 agents; the real checks live in tests and CI, so they move with any tool |
+
+### How much to apply
+
+| Part of the software | Level |
+| --- | --- |
+| Money/risk core (daily cost, wholesale suggestions, approving actions) | Full: confirmed worked examples, invariants, held-out set, mutation testing, a person reads the code |
+| Ordinary business logic (search, list filters) | Worked examples, invariants, Stop hook |
+| Simple UI, short exercise | Worked examples, Stop hook, person walks the screens |
+
+Applying everything to everything costs time without adding much.
+
+### Where to start
+
+In order of value for the effort:
+
+1. Run the sensitivity analysis for 1%/15 days on the dashboard repo — can be done now without anyone; result is the list of vehicles whose recommendation flips.
+2. Take the Mazda sheet to a dealership person and ask open questions ("What is missing? Which number looks wrong? What would you do with this car?"). This is the highest-value step, because the foundation of every money number has not been confirmed.
+3. Then build the heavier checks for the money core: held-out set, mutation testing, invariants over randomly generated scenarios.
