@@ -9,7 +9,7 @@ internal sealed class ActionReadRepository(InventoryDbContext dbContext) : IActi
     public Task<VehicleAction?> GetByIdAsync(ActionId actionId, CancellationToken cancellationToken) =>
         dbContext.VehicleActions
             .AsNoTracking()
-            .FirstOrDefaultAsync(action => action.Id == actionId, cancellationToken);
+            .SingleOrDefaultAsync(action => action.Id == actionId, cancellationToken);
 
     public async Task<IReadOnlyList<VehicleAction>> ListByVehicleAsync(VehicleId vehicleId, CancellationToken cancellationToken) =>
         await dbContext.VehicleActions

@@ -23,13 +23,13 @@ internal sealed class InMemoryStore
     public bool LoseNextUpdateRace { get; set; }
 
     Task<Dealership?> IDealershipRepository.GetByIdAsync(DealershipId dealershipId, CancellationToken cancellationToken) =>
-        Task.FromResult(Dealers.FirstOrDefault(dealership => dealership.Id == dealershipId));
+        Task.FromResult(Dealers.SingleOrDefault(dealership => dealership.Id == dealershipId));
 
     Task<bool> IDealershipRepository.ExistsAsync(DealershipId dealershipId, CancellationToken cancellationToken) =>
         Task.FromResult(Dealers.Any(dealership => dealership.Id == dealershipId));
 
     Task<Vehicle?> IVehicleRepository.GetByIdAsync(VehicleId vehicleId, CancellationToken cancellationToken) =>
-        Task.FromResult(Vehicles.FirstOrDefault(vehicle => vehicle.Id == vehicleId));
+        Task.FromResult(Vehicles.SingleOrDefault(vehicle => vehicle.Id == vehicleId));
 
     Task<bool> IVehicleRepository.ExistsAsync(VehicleId vehicleId, CancellationToken cancellationToken) =>
         Task.FromResult(Vehicles.Any(vehicle => vehicle.Id == vehicleId));
@@ -39,7 +39,7 @@ internal sealed class InMemoryStore
 
     Task<VehicleAction?> IActionRepository.GetByIdAsync(ActionId actionId, CancellationToken cancellationToken)
     {
-        var action = Actions.FirstOrDefault(existing => existing.Id == actionId);
+        var action = Actions.SingleOrDefault(existing => existing.Id == actionId);
         if (action is null) return Task.FromResult<VehicleAction?>(null);
 
         _trackedActions.Add((action, action.Version));
@@ -49,7 +49,7 @@ internal sealed class InMemoryStore
     void IActionRepository.Add(VehicleAction action) => _pendingAdds.Add(action);
 
     Task<VehicleAction?> IActionReadRepository.GetByIdAsync(ActionId actionId, CancellationToken cancellationToken) =>
-        Task.FromResult(Actions.FirstOrDefault(action => action.Id == actionId));
+        Task.FromResult(Actions.SingleOrDefault(action => action.Id == actionId));
 
     Task<IReadOnlyList<VehicleAction>> IActionReadRepository.ListByVehicleAsync(VehicleId vehicleId, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<VehicleAction>>(Actions.Where(action => action.VehicleId == vehicleId).ToList());
@@ -68,7 +68,7 @@ internal sealed class InMemoryStore
         Task.FromResult<IReadOnlyList<Dealership>>(Dealers);
 
     Task<Dealership?> IInventoryReadRepository.GetDealershipAsync(DealershipId dealershipId, CancellationToken cancellationToken) =>
-        Task.FromResult(Dealers.FirstOrDefault(dealership => dealership.Id == dealershipId));
+        Task.FromResult(Dealers.SingleOrDefault(dealership => dealership.Id == dealershipId));
 
     Task<VehicleSearchPage> IInventoryReadRepository.SearchVehiclesAsync(
         VehicleFilter filter, StoredSort sort, int offset, int limit, CancellationToken cancellationToken) =>
@@ -80,7 +80,7 @@ internal sealed class InMemoryStore
             Vehicles.Where(vehicle => vehicle.DealershipId == filter.DealershipId).Select(BuildRecord).ToList());
 
     Task<VehicleRecord?> IInventoryReadRepository.GetVehicleAsync(VehicleId vehicleId, CancellationToken cancellationToken) =>
-        Task.FromResult(Vehicles.FirstOrDefault(vehicle => vehicle.Id == vehicleId) is { } vehicle ? BuildRecord(vehicle) : null);
+        Task.FromResult(Vehicles.SingleOrDefault(vehicle => vehicle.Id == vehicleId) is { } vehicle ? BuildRecord(vehicle) : null);
 
     Task<IReadOnlyList<ModelSalesStats>> IInventoryReadRepository.GetModelStatsAsync(
         DateOnly soldOnOrAfter, CancellationToken cancellationToken) =>

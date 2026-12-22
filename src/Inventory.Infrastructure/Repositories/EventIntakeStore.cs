@@ -9,10 +9,10 @@ internal sealed class EventIntakeStore(InventoryDbContext dbContext) : IEventInt
 {
     public Task<ProcessedEvent?> FindProcessedAsync(string idempotencyKey, CancellationToken cancellationToken) =>
         dbContext.ProcessedEvents.AsNoTracking()
-            .FirstOrDefaultAsync(processed => processed.IdempotencyKey == idempotencyKey, cancellationToken);
+            .SingleOrDefaultAsync(processed => processed.IdempotencyKey == idempotencyKey, cancellationToken);
 
     public Task<Vehicle?> FindVehicleByVinAsync(Vin vin, CancellationToken cancellationToken) =>
-        dbContext.Vehicles.FirstOrDefaultAsync(vehicle => vehicle.Vin == vin, cancellationToken);
+        dbContext.Vehicles.SingleOrDefaultAsync(vehicle => vehicle.Vin == vin, cancellationToken);
 
     public Task<VehicleAction?> FindOpenActionAsync(VehicleId vehicleId, CancellationToken cancellationToken) =>
         dbContext.VehicleActions.FirstOrDefaultAsync(

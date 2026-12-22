@@ -7,7 +7,7 @@ namespace Inventory.Infrastructure.Repositories;
 internal sealed class ActionRepository(InventoryDbContext dbContext) : IActionRepository
 {
     public Task<VehicleAction?> GetByIdAsync(ActionId actionId, CancellationToken cancellationToken) =>
-        dbContext.VehicleActions.FirstOrDefaultAsync(action => action.Id == actionId, cancellationToken);
+        dbContext.VehicleActions.SingleOrDefaultAsync(action => action.Id == actionId, cancellationToken);
 
     public void Add(VehicleAction action) => dbContext.VehicleActions.Add(action);
 }

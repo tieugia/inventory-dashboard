@@ -15,7 +15,7 @@ internal sealed class InventoryReadRepository(InventoryDbContext dbContext) : II
     public Task<Dealership?> GetDealershipAsync(DealershipId dealershipId, CancellationToken cancellationToken) =>
         dbContext.Dealerships
             .AsNoTracking()
-            .FirstOrDefaultAsync(dealership => dealership.Id == dealershipId, cancellationToken);
+            .SingleOrDefaultAsync(dealership => dealership.Id == dealershipId, cancellationToken);
 
     public async Task<VehicleSearchPage> SearchVehiclesAsync(
         VehicleFilter filter, StoredSort sort, int offset, int limit, CancellationToken cancellationToken)
@@ -39,7 +39,7 @@ internal sealed class InventoryReadRepository(InventoryDbContext dbContext) : II
     public async Task<VehicleRecord?> GetVehicleAsync(VehicleId vehicleId, CancellationToken cancellationToken)
     {
         var row = await AttachOpenAction(dbContext.Vehicles.AsNoTracking().Where(vehicle => vehicle.Id == vehicleId))
-            .FirstOrDefaultAsync(cancellationToken);
+            .SingleOrDefaultAsync(cancellationToken);
         return row is null ? null : MapToRecord(row);
     }
 

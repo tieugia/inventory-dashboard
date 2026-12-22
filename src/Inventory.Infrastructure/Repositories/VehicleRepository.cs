@@ -7,7 +7,7 @@ namespace Inventory.Infrastructure.Repositories;
 internal sealed class VehicleRepository(InventoryDbContext dbContext) : IVehicleRepository
 {
     public Task<Vehicle?> GetByIdAsync(VehicleId vehicleId, CancellationToken cancellationToken) =>
-        dbContext.Vehicles.FirstOrDefaultAsync(vehicle => vehicle.Id == vehicleId, cancellationToken);
+        dbContext.Vehicles.SingleOrDefaultAsync(vehicle => vehicle.Id == vehicleId, cancellationToken);
 
     public Task<bool> ExistsAsync(VehicleId vehicleId, CancellationToken cancellationToken) =>
         dbContext.Vehicles.AnyAsync(vehicle => vehicle.Id == vehicleId, cancellationToken);
