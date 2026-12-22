@@ -33,6 +33,8 @@ public sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> opti
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        // A dealership's policy is not stored yet: every dealership loaded from the database runs on the default.
+        modelBuilder.Ignore<Domain.Prioritization.InventoryPolicy>();
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(InventoryDbContext).Assembly);
 
         modelBuilder.Entity<VehicleAction>()

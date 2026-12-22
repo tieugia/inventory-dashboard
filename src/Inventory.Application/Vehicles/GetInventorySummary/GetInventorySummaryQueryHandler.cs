@@ -115,7 +115,7 @@ public sealed class GetInventorySummaryQueryHandler(
                     agingUnits.Sum(metric => metric.DailyCost),
                     daysSupply,
                     modelStatsIndex.Get(dealership.Id, first.Make, first.Model)?.SoldInWindow ?? 0,
-                    Aging.IsOverstocked(group.Count(), daysSupply, ActionRecommender.SlowDaysSupply));
+                    Aging.IsOverstocked(group.Count(), daysSupply, dealership.Policy.SlowDaysSupply));
             })
             .OrderByDescending(model => model.AgingUnits)
             .ThenByDescending(model => model.AgingDailyCost)
@@ -135,7 +135,7 @@ public sealed class GetInventorySummaryQueryHandler(
             Aging.BucketOf(ageDays),
             dealership.IsVehicleAging(ageDays),
             Aging.HoldingCost(costAmount, dealership.FloorplanRate, ageDays),
-            Aging.DailyCost(costAmount, record.Vehicle.ListPrice.Amount, dealership.FloorplanRate),
+            Aging.DailyCost(costAmount, record.Vehicle.ListPrice.Amount, dealership.FloorplanRate, dealership.Policy),
             Aging.DailyInterest(costAmount, dealership.FloorplanRate),
             record.Vehicle.ListPrice.Amount - costAmount,
             record.OpenAction?.Status);

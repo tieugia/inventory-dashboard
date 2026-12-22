@@ -5,19 +5,9 @@ namespace Inventory.Domain.Prioritization;
 
 public static class ActionRecommender
 {
-    public const decimal SlowDaysSupply = 90m;
-    public const decimal BaseReduction = 0.03m;
-    public const decimal StepReduction = Aging.PriceStepReduction;
-    public const int StepDays = Aging.PriceStepDays;
-    public const decimal MaxReduction = 0.10m;
-
-    /// <summary>Wholesale when the daily cost will have used up the remaining margin within this many days.</summary>
-    public const int RetailHorizonDays = 30;
-
-    /// <summary>The constants above are the defaults; a dealership's policy can override them.</summary>
-    public static Recommendation? Recommend(VehicleFacts facts, TransferCandidate? bestElsewhere, InventoryPolicy? policy = null)
+    /// <summary>Every number comes from <paramref name="policy"/>: the dealership's, so the suggestion and its version agree.</summary>
+    public static Recommendation? Recommend(VehicleFacts facts, TransferCandidate? bestElsewhere, InventoryPolicy policy)
     {
-        policy ??= InventoryPolicy.Default;
         if (!facts.IsAging) return null;
 
         if (facts.AgeDays >= 2 * facts.ThresholdDays)
@@ -47,9 +37,8 @@ public static class ActionRecommender
         return new(ActionType.PriceReduction, RecommendationReason.PriceReduction, TargetPrice: targetPrice, ReductionPercentage: reductionPercentage);
     }
 
-    public static decimal SuggestedReduction(int ageDays, int thresholdDays, InventoryPolicy? policy = null)
+    public static decimal SuggestedReduction(int ageDays, int thresholdDays, InventoryPolicy policy)
     {
-        policy ??= InventoryPolicy.Default;
         var stepsPastThreshold = Math.Max(0, ageDays - thresholdDays) / policy.StepDays;
         return Math.Min(policy.MaxReduction, policy.BaseReduction + stepsPastThreshold * policy.StepReduction);
     }

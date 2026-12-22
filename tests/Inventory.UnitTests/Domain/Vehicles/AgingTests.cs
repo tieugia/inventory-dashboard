@@ -83,8 +83,8 @@ public class AgingTests
     {
         // Mazda CX-5 Maxx in the demo: cost 26,890 at 9.5%, list 30,590 losing 1% every 15 days.
         Assert.Equal(7.00m, Aging.DailyInterest(26_890m, 0.095m));
-        Assert.Equal(20.39m, Aging.DailyPriceErosion(30_590m));
-        Assert.Equal(27.39m, Aging.DailyCost(26_890m, 30_590m, 0.095m));
+        Assert.Equal(20.39m, Aging.DailyPriceErosion(30_590m, InventoryPolicy.Default));
+        Assert.Equal(27.39m, Aging.DailyCost(26_890m, 30_590m, 0.095m, InventoryPolicy.Default));
         // 3,700 gross less 1,099 of interest paid leaves 2,601: 94 days at 27.39, not the 371 that interest alone suggests.
         Assert.Equal(94, Aging.DaysUntilMarginGone(Aging.NetMargin(3_700m, 1_099m), 27.39m));
         Assert.Equal(371, Aging.DaysUntilMarginGone(Aging.NetMargin(3_700m, 1_099m), 7.00m));

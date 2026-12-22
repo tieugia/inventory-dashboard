@@ -173,7 +173,7 @@ public class VehicleListTests : IntegrationTestBase
             .ReadAsync<InventorySummaryResponse>();
 
         // Only the 90-day Corolla crosses the 90-day line in the next 14 days; the 91-day Ranger already has.
-        Assert.Equal(new ApproachingAgingResponse(14, 1, 77, 90, Aging.DailyCost(20_000m, 22_000m, TestData.Rate)), summary.ApproachingAging);
+        Assert.Equal(new ApproachingAgingResponse(14, 1, 77, 90, Aging.DailyCost(20_000m, 22_000m, TestData.Rate, InventoryPolicy.Default)), summary.ApproachingAging);
 
         var listed = await ListVehiclesAsync($"?minAge={summary.ApproachingAging.MinAgeDays}&maxAge={summary.ApproachingAging.MaxAgeDays}");
         Assert.Equal([Data.Age90], listed.Items.Select(vehicle => vehicle.Id));
@@ -192,11 +192,11 @@ public class VehicleListTests : IntegrationTestBase
 
         // Both X3s are aging and none sold here in 90 days.
         Assert.Equal(
-            new ModelStockResponse("BMW", "X3", 2, 2, 2 * Aging.DailyCost(50_000m, 55_000m, TestData.Rate), null, 0, HoldOrdering: true),
+            new ModelStockResponse("BMW", "X3", 2, 2, 2 * Aging.DailyCost(50_000m, 55_000m, TestData.Rate, InventoryPolicy.Default), null, 0, HoldOrdering: true),
             summary.StockByModel[0]);
         // Three Rangers in stock, one aging, one sold in the window: 3 / (1 / 90) = 270 days of supply.
         Assert.Equal(
-            new ModelStockResponse("Ford", "Ranger", 3, 1, Aging.DailyCost(30_000m, 33_000m, TestData.Rate), 270m, 1, HoldOrdering: true),
+            new ModelStockResponse("Ford", "Ranger", 3, 1, Aging.DailyCost(30_000m, 33_000m, TestData.Rate, InventoryPolicy.Default), 270m, 1, HoldOrdering: true),
             summary.StockByModel[1]);
     }
 

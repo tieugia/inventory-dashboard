@@ -16,7 +16,7 @@ public static class InsightCalculator
         // A vehicle that has left the lot costs nothing more to hold.
         var isInStock = vehicle.Status == VehicleStatus.InStock;
         var dailyInterest = isInStock ? Aging.DailyInterest(vehicle.CostPrice.Amount, dealership.FloorplanRate) : 0m;
-        var dailyCost = isInStock ? dailyInterest + Aging.DailyPriceErosion(vehicle.ListPrice.Amount) : 0m;
+        var dailyCost = isInStock ? dailyInterest + Aging.DailyPriceErosion(vehicle.ListPrice.Amount, dealership.Policy) : 0m;
 
         var facts = new VehicleFacts(
             ageDays,

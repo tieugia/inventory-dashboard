@@ -30,7 +30,7 @@ public static class InsightFormatter
                 $"In stock {insight.AgeDays} days (twice the {dealership.AgingThresholdDays}-day threshold). Retail recovery is unlikely; wholesale to stop the interest.",
             RecommendationReason.RetailNoLongerPays =>
                 $"Selling retail would take a {FormatPercent(recommendation.ReductionPercentage!.Value)}% price cut to {MoneyFormat.Whole(recommendation.RetailPriceAfterCut!.Value)}, leaving {MoneyFormat.Whole(RetailMarginAfterCut(vehicle, recommendation))} over cost. {FormatRunway(insight)} Retail no longer pays from here, so wholesale to stop the cost.",
-            RecommendationReason.FasterElsewhere => FormatTransferRationale(vehicle, insight, transfer!),
+            RecommendationReason.FasterElsewhere => FormatTransferRationale(vehicle, insight, transfer!, dealership.Policy),
             RecommendationReason.PriceReduction =>
                 $"Reduce price by {Math.Round(recommendation.ReductionPercentage!.Value * 100).ToString("0", InvariantCulture)}% to {MoneyFormat.Whole(recommendation.TargetPrice!.Value)} to move the unit before more margin is lost.",
             _ => throw new ArgumentOutOfRangeException(nameof(insight), recommendation.Reason, "Unknown recommendation reason."),
@@ -40,7 +40,7 @@ public static class InsightFormatter
             recommendation.Type,
             FormatInstruction(insight)!,
             rationale,
-            FormatExpectedImpact(vehicle, insight, recommendation, transfer),
+            FormatExpectedImpact(vehicle, insight, recommendation, transfer, dealership.Policy),
             recommendation.TargetPrice,
             recommendation.TargetDealershipId,
             transfer?.DealershipName,
@@ -67,7 +67,7 @@ public static class InsightFormatter
 
     /// <summary>What the suggested action is expected to change, in numbers, and what the estimate leaves out.</summary>
     private static string FormatExpectedImpact(
-        Vehicle vehicle, VehicleInsight insight, Recommendation recommendation, TransferOption? transfer)
+        Vehicle vehicle, VehicleInsight insight, Recommendation recommendation, TransferOption? transfer, InventoryPolicy policy)
     {
         var dailyCost = MoneyFormat.Cents(insight.DailyCost);
         switch (recommendation.Type)
@@ -77,7 +77,7 @@ public static class InsightFormatter
                 var marginGivenUp = vehicle.ListPrice.Amount - targetPrice;
                 var marginAfterCut = targetPrice - vehicle.CostPrice.Amount;
                 return $"Gives up ${MoneyFormat.Whole(marginGivenUp)} of margin and leaves ${MoneyFormat.Whole(marginAfterCut)} at the new price. " +
-                       $"Selling stops ${dailyCost}/day of interest and price erosion: about ${MoneyFormat.Whole(CostOverHorizon(insight))} more if it takes {ActionRecommender.RetailHorizonDays} days.";
+                       $"Selling stops ${dailyCost}/day of interest and price erosion: about ${MoneyFormat.Whole(CostOverHorizon(insight, policy))} more if it takes {policy.RetailHorizonDays} days.";
 
             case ActionType.Transfer:
                 return $"Days of supply for this unit: {FormatLocalSupply(insight)}, {FormatDays(transfer!.DaysSupplyAfterTransfer!.Value)} at {transfer.DealershipName} after it arrives. " +
@@ -92,8 +92,8 @@ public static class InsightFormatter
     private static decimal RetailMarginAfterCut(Vehicle vehicle, Recommendation recommendation) =>
         Math.Max(0, recommendation.RetailPriceAfterCut!.Value - vehicle.CostPrice.Amount);
 
-    private static decimal CostOverHorizon(VehicleInsight insight) =>
-        insight.DailyCost * ActionRecommender.RetailHorizonDays;
+    private static decimal CostOverHorizon(VehicleInsight insight, InventoryPolicy policy) =>
+        insight.DailyCost * policy.RetailHorizonDays;
 
     private static string FormatRunway(VehicleInsight insight) =>
         $"At {MoneyFormat.Cents(insight.DailyCost)} a day of interest and price erosion, the {MoneyFormat.Whole(Math.Max(0, insight.NetMargin))} of margin still left is gone in {insight.DaysUntilMarginGone ?? 0} days.";
@@ -147,11 +147,11 @@ public static class InsightFormatter
         }
     }
 
-    private static string FormatTransferRationale(Vehicle vehicle, VehicleInsight insight, TransferOption transfer)
+    private static string FormatTransferRationale(Vehicle vehicle, VehicleInsight insight, TransferOption transfer, InventoryPolicy policy)
     {
         var localSupplyDescription = insight.ModelDaysSupply is null
             ? "no sales here in 90 days"
             : $"{insight.ModelDaysSupply.Value.ToString("0.#", InvariantCulture)} days of supply here";
-        return $"{vehicle.Make} {vehicle.Model} is slow at this dealership ({localSupplyDescription}) but {transfer.DealershipName} has {FormatDays(transfer.DaysSupply!.Value)} days of supply ({transfer.SoldLast90Days} sold in 90 days) and stays below {FormatDays(ActionRecommender.SlowDaysSupply)} at {FormatDays(transfer.DaysSupplyAfterTransfer!.Value)} once this unit and the transfers already planned arrive.";
+        return $"{vehicle.Make} {vehicle.Model} is slow at this dealership ({localSupplyDescription}) but {transfer.DealershipName} has {FormatDays(transfer.DaysSupply!.Value)} days of supply ({transfer.SoldLast90Days} sold in 90 days) and stays below {FormatDays(policy.SlowDaysSupply)} at {FormatDays(transfer.DaysSupplyAfterTransfer!.Value)} once this unit and the transfers already planned arrive.";
     }
 }

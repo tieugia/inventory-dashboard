@@ -2,19 +2,12 @@ namespace Inventory.Domain.Prioritization;
 
 public static class PriorityScorer
 {
-    public const int AgeWeight = 40;
-    public const int MarginWeight = 30;
-    public const int SupplyWeight = 20;
-    public const int NoActionWeight = 10;
-    public const decimal SupplyCeilingDays = 180m;
-
     /// <summary>
     /// How urgently an aging vehicle needs a decision. Stock that is not aging scores 0:
-    /// it needs no action yet, so it must never outrank a vehicle that does.
+    /// it needs no action yet, so it must never outrank a vehicle that does. The weights come from <paramref name="policy"/>.
     /// </summary>
-    public static PriorityResult Score(VehicleFacts facts, InventoryPolicy? policy = null)
+    public static PriorityResult Score(VehicleFacts facts, InventoryPolicy policy)
     {
-        policy ??= InventoryPolicy.Default;
         if (!facts.IsAging)
             return new PriorityResult(0, []);
 

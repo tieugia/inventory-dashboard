@@ -28,8 +28,14 @@ public sealed class Dealership : Entity
         FloorplanRate = floorplanRate,
     };
 
-    /// <summary>The rule numbers this dealership runs on. Every dealership uses the default set until one is stored for it.</summary>
-    public InventoryPolicy Policy => InventoryPolicy.Default;
+    /// <summary>
+    /// The rule numbers this dealership runs on: suggestions, priority, daily cost and the texts that explain them.
+    /// Not stored yet, so every dealership loaded from the database runs on the default set.
+    /// </summary>
+    public InventoryPolicy Policy { get; private set; } = InventoryPolicy.Default;
+
+    /// <summary>Runs this dealership on another set of rule numbers. Storing it per dealership is the next step.</summary>
+    public void UsePolicy(InventoryPolicy policy) => Policy = policy;
 
     public DateOnly LocalToday(TimeProvider clock) => Aging.LocalToday(clock, TimeZone);
 

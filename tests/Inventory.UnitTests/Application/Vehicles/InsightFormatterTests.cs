@@ -35,10 +35,10 @@ public class InsightFormatterTests
         Aging.IsAging(ageDays, Dealer.AgingThresholdDays),
         false,
         holdingCost,
-        Aging.DailyCost(30_000m, 33_000m, Dealer.FloorplanRate), // 8.22 of interest + 22.00 of price erosion
+        Aging.DailyCost(30_000m, 33_000m, Dealer.FloorplanRate, InventoryPolicy.Default), // 8.22 of interest + 22.00 of price erosion
         Aging.DailyInterest(30_000m, Dealer.FloorplanRate),
         3_000m - holdingCost,
-        Aging.DaysUntilMarginGone(3_000m - holdingCost, Aging.DailyCost(30_000m, 33_000m, Dealer.FloorplanRate)),
+        Aging.DaysUntilMarginGone(3_000m - holdingCost, Aging.DailyCost(30_000m, 33_000m, Dealer.FloorplanRate, InventoryPolicy.Default)),
         Aging.DaysAgingWithoutAction(ageDays, Dealer.AgingThresholdDays, hasOpenAction: false),
         daysSupply,
         soldLast90Days,

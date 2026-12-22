@@ -1,3 +1,5 @@
+using Inventory.Domain.Prioritization;
+
 namespace Inventory.Domain.Vehicles;
 
 public static class Aging
@@ -84,20 +86,17 @@ public static class Aging
     public static decimal DailyInterest(decimal costPrice, decimal annualRate) =>
         Math.Round(costPrice * annualRate / 365m, 2, MidpointRounding.AwayFromZero);
 
-    /// <summary>The price ladder: every <see cref="PriceStepDays"/> days unsold, the price a buyer will pay drops by this share of the list price.</summary>
-    public const decimal PriceStepReduction = 0.01m;
-    public const int PriceStepDays = 15;
-
     /// <summary>
-    /// What a day of waiting takes off the price the vehicle will sell for. An estimate read from the price ladder,
-    /// so the daily cost and the suggested price cut tell the same story. It is not a depreciation model.
+    /// What a day of waiting takes off the price the vehicle will sell for. An estimate read from the policy's price
+    /// ladder (every <see cref="InventoryPolicy.StepDays"/> days, <see cref="InventoryPolicy.StepReduction"/> of the
+    /// list price), so the daily cost and the suggested price cut tell the same story. It is not a depreciation model.
     /// </summary>
-    public static decimal DailyPriceErosion(decimal listPrice) =>
-        Math.Round(listPrice * PriceStepReduction / PriceStepDays, 2, MidpointRounding.AwayFromZero);
+    public static decimal DailyPriceErosion(decimal listPrice, InventoryPolicy policy) =>
+        Math.Round(listPrice * policy.StepReduction / policy.StepDays, 2, MidpointRounding.AwayFromZero);
 
     /// <summary>What one more day in stock costs: floorplan interest, which is paid, plus price erosion, which is estimated.</summary>
-    public static decimal DailyCost(decimal costPrice, decimal listPrice, decimal annualRate) =>
-        DailyInterest(costPrice, annualRate) + DailyPriceErosion(listPrice);
+    public static decimal DailyCost(decimal costPrice, decimal listPrice, decimal annualRate, InventoryPolicy policy) =>
+        DailyInterest(costPrice, annualRate) + DailyPriceErosion(listPrice, policy);
 
     /// <summary>
     /// What is left of the gross margin once the floorplan interest paid so far is taken off. Negative when it is all gone.
