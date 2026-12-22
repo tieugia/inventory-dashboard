@@ -157,6 +157,20 @@ I used an AI coding agent as a design partner before any code was written, and I
 
 The agent was most useful for listing options and their costs quickly. It was least reliable at stopping: it kept adding layers and abstractions, so each proposal was accepted only after I could say which requirement it served.
 
+## Rules the first version got wrong
+
+The first version passed all its tests and still had business rules that were wrong for a dealership. The agent wrote the rules and the tests for them, so the tests agreed with the rules. The errors showed up only when the result was read as a manager would read it. The rules described in this document are the corrected ones.
+
+| What the first version did | Why it was wrong | What the system does now |
+| --- | --- | --- |
+| Counted only floorplan interest as the cost of holding a car. | Interest is the small part: about $7 a day on a Mazda CX-5, against about $20 a day of price erosion. "Days of margin left" came out at 371, so aging stock looked harmless. | Daily cost is interest plus price erosion. The same car shows 94 days. |
+| Marking a wholesale or transfer **done** changed nothing on the vehicle. | The car stayed in stock and came back the next day as "needs action" with the same suggestion. | A done wholesale takes the vehicle out of stock; a done transfer moves it to the target dealership. |
+| Suggested a transfer of all three aging Mazda CX-5s to the same dealership. | That dealership had about 51 days of supply. Three more units would take it to 90, so it would become slow too. | Suggestions for one dealership are worked out together, oldest vehicle first, and each suggested transfer leaves less room for the next. |
+| Suggested wholesale when holding cost **to date** reached the gross margin. | It only looks back, and with a 7 to 14% markup it could never be reached before the 180-day rule. | The rule looks forward: wholesale when the margin still left is gone within 30 days at the daily cost. |
+| Gave priority points to vehicles that were not aging. | A 46-day car scored 34 and a 115-day aging car 35. | Only aging vehicles get a score. All other stock scores 0. |
+
+Each fix has a test that fails if the error comes back. The test names are in the [README](../README.md#ai-collaboration-narrative).
+
 ## Assumptions
 
 The assignment leaves these points open. This is what the system assumes.
